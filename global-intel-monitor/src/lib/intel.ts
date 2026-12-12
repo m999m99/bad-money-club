@@ -234,12 +234,16 @@ const GENERIC = new Set(
     'Thousands Millions Customers Users Company Firm Group Gang Claims Says Said After Over Amid Following Why How What Who When Live Watch Video Here This That ' +
     'CISA NCSC CERT-EU ACSC FBI Microsoft Google Apple Week Today Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December ' +
     'Known Exploited Vulnerability Vulnerabilities Catalog Adds Critical Multiple Products Active Exploitation Warning Joint Statement Guidance ' +
-    'Aus One Two Three Nothing Why Big Personal Mining Wave Supermarkets Customers Passengers Patients Several Some Another Top Inside Exclusive: Urgent').split(/\s+/),
+    'Aus One Two Three Nothing Why Big Personal Mining Wave Supermarkets Customers Passengers Patients Several Some Another Top Inside Exclusive: Urgent ' +
+    'Cyberattacks Cybersecurity Hacking Outage Outages Scam Scams Was Is Are Were Do Does Did Can Could Should Will Has Have').split(/\s+/),
 );
 // Verbs that end an organisation name in a headline ("GitHub Confirms ..." -> "GitHub").
 const NAME_STOP = new Set(
   'Confirms Confirmed Says Said Hit Hits Suffers Suffered Reports Reported Discloses Disclosed Warns Warned Targets Targeted Target Pulls Pulled Probes Investigates Hacked Breached Shuts Takes Faces Fined Sued Denies Admits Notifies Urges Launches Restores'.split(' '),
 );
+
+// Common short names, so reports using either form merge into one incident.
+const ORG_ALIAS: Record<string, string> = { commbank: 'Commonwealth Bank', cba: 'Commonwealth Bank', nab: 'National Australia Bank', anz: 'ANZ', 'westpac group': 'Westpac' };
 
 /** Best-effort organisation name: the leading run of capitalised words that isn't generic. */
 export function extractOrg(title: string): string | null {
@@ -259,13 +263,15 @@ export function extractOrg(title: string): string | null {
       flush();
       continue;
     }
-    if (w && /^[\p{Lu}0-9]/u.test(w) && !GENERIC.has(w) && w.length > 1) cur.push(w);
+    // Bare figures ("8.5M", "2024") are never an organisation.
+    if (w && /^[\p{Lu}0-9]/u.test(w) && !GENERIC.has(w) && w.length > 1 && !/^\d[\d.,]*[kmbKMB]?$/.test(w)) cur.push(w);
     else flush();
     if (/[,:;?!]$/.test(raw)) flush();
   }
   flush();
   const name = best.join(' ').trim();
-  return name.length >= 3 ? name : null;
+  if (name.length < 3) return null;
+  return ORG_ALIAS[name.toLowerCase()] ?? name;
 }
 
 const normOrg = (s: string) => s.toLowerCase().replace(/\b(inc|ltd|limited|pty|corp|corporation|group|plc|llc|co)\b\.?/g, '').replace(/[^a-z0-9]/g, '');
