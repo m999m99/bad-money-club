@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" rel="stylesheet">
+<link href="vendor/maplibre-gl-5.24.1/maplibre-gl.css" rel="stylesheet">
 <script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('gim.theme'))||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch{document.documentElement.dataset.theme='dark'}</script>
 <style>
 /* VOICE: operations centre, terse and clinical
@@ -135,6 +135,19 @@ dt{color:var(--muted)}dd{margin:0}
 details summary{cursor:pointer;font:10px var(--mono);color:#94a3b8;margin-top:6px}
 details ul{margin:5px 0 0;padding-left:16px;font-size:11.5px;color:#94a3b8}
 .watch{list-style:none;padding:0!important;font:10.5px var(--mono)!important;color:var(--amber)!important}
+.inc{border:1px solid var(--edge);border-radius:4px;margin-bottom:8px;background:var(--bg)}
+.inc>button{display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px;width:100%;text-align:left;padding:9px 10px}
+.inc .pr{font:700 15px var(--mono);text-align:center;border-radius:3px;padding:4px 0;border:1px solid var(--edge)}
+.inc h4{margin:0 0 3px;font-size:13.5px;line-height:1.3;font-weight:600}
+.inc .mt{font:10.5px var(--mono);color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px}
+.inc .det{padding:0 12px 12px 58px;font-size:12px;display:none}.inc.open .det{display:block}
+.inc .det h5{margin:12px 0 5px;font:700 10px var(--mono);letter-spacing:.14em;color:var(--cyan);display:flex;justify-content:space-between;align-items:center}
+.inc .det ol{margin:0;padding-left:18px;font-size:11.5px}.inc .det li{margin:3px 0}
+.inc dl{grid-template-columns:130px 1fr}
+.inc pre{white-space:pre-wrap;word-break:break-word;background:var(--card2);border:1px solid var(--edge);border-radius:3px;padding:8px;margin:0;font:11px/1.5 var(--mono)}
+.T-CONFIRMED{color:var(--green);border-color:color-mix(in srgb,var(--green) 55%,transparent)}.T-REPORTED{color:var(--cyan);border-color:color-mix(in srgb,var(--cyan) 55%,transparent)}
+.T-CLAIMED{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 55%,transparent)}.T-UNVERIFIED{color:var(--muted);border-color:var(--edge)}
+.lat{width:100%;border-collapse:collapse;font:11.5px var(--mono)}.lat th,.lat td{padding:6px 8px;border-bottom:1px solid var(--edge);text-align:right;white-space:nowrap}.lat th:first-child,.lat td:first-child{text-align:left}.lat th{font-size:9.5px;letter-spacing:.12em;color:var(--muted);font-weight:700}
 .meter{height:6px;border-radius:3px;background:var(--edge);margin-top:3px}.meter i{display:block;height:100%;border-radius:3px;transition:width .7s}
 .rb{display:grid;grid-template-columns:380px minmax(0,1fr);gap:12px}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:11px var(--mono);margin:6px 0}
@@ -227,9 +240,12 @@ textarea{width:100%;min-height:220px;background:transparent;border:0;resize:vert
     <div class="pane on" id="p-patterns"></div>
     <div class="pane" id="p-rules"></div>
     <div class="pane" id="p-board"></div>
+    <div class="pane" id="p-intel"></div>
+    <div class="pane" id="p-latency"></div>
   </section>
 </main>
-<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<!-- MapLibre is served from this site (copied from the npm package, integrity-checked) rather than a third-party CDN. -->
+<script src="vendor/maplibre-gl-5.24.1/maplibre-gl.js"></script>
 <script>
 {
 const DATA_URL=new URLSearchParams(location.search).get('data')||'https://raw.githubusercontent.com/m999m99/snypra-trading-dictionary/monitor-data/data.json';
@@ -291,7 +307,7 @@ async function load(){
  }
  render();
 }
-function render(){drawCal();drawStale();drawBar();drawHealth();drawCats();syncPins();drawNews();drawPatterns();drawRules();drawBoard();drawDockTabs()}
+function render(){drawIntel();drawLatency();drawCal();drawStale();drawBar();drawHealth();drawCats();syncPins();drawNews();drawPatterns();drawRules();drawBoard();drawDockTabs()}
 function drawStale(){const el=$('#stale');let msg='';
  if(err&&!D)msg=err;
  else if(err)msg='Refresh failed ('+err+'). Showing the last snapshot.';
@@ -454,9 +470,44 @@ function drawBoard(){$('#p-board').innerHTML=`<div class="board"><div class="box
  $('#dl').onclick=()=>{const u=URL.createObjectURL(new Blob([snapshot()],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='investigation-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)};
  $('#p-board').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ue){const x=pinE.find(p=>p.id===b.dataset.ue);x&&togglePinE(x)}if(b.dataset.un){const x=pinN.find(p=>p.id===b.dataset.un);x&&togglePinN(x)}}}
 
+/* ---------- cyber incidents (computed by the collector) ---------- */
+let incF=store.get('gim.incF','PRIORITY');const incOpen=new Set();
+const INC_F={PRIORITY:['PRIORITY ≥ 40',i=>i.priority>=40],AU:['AUSTRALIA',i=>i.country==='Australia'],CONFIRMED:['CONFIRMED',i=>i.tier==='CONFIRMED'],CLAIMED:['CLAIMS',i=>i.tier==='CLAIMED'],ALL:['ALL',()=>true]};
+const prCol=p=>p>=80?'var(--red)':p>=60?'var(--amber)':p>=40?'var(--cyan)':'var(--muted)';
+const mins=m=>m==null?'—':m<60?Math.round(m)+'m':m<1440?(m/60).toFixed(1)+'h':(m/1440).toFixed(1)+'d';
+function drawIntel(){const el=$('#p-intel');const I=D?.intel;
+ if(!I){el.innerHTML=`<p class="mono muted">${D?'Incident engine starts with the next data update.':err?esc(err):'Loading…'}</p>`;return}
+ const all=I.incidents||[];const list=all.filter(INC_F[incF]?.[1]||INC_F.PRIORITY[1]);
+ const cnt=k=>all.filter(INC_F[k][1]).length;
+ el.innerHTML=`<div class="chips" style="padding:0 0 10px;border:0">${Object.entries(INC_F).map(([k,[l]])=>`<button class="chip${incF===k?' on':''}" data-f="${k}">${l} <span class="muted">${cnt(k)}</span></button>`).join('')}
+  <span class="sep"></span><span class="sub">TIERS: <b class="T-CONFIRMED">CONFIRMED</b> official/org-confirmed · <b class="T-REPORTED">REPORTED</b> credible outlet · <b class="T-CLAIMED">CLAIMED</b> threat actor · <b class="T-UNVERIFIED">UNVERIFIED</b></span></div>
+  ${list.length?list.slice(0,80).map(incRow).join(''):'<p class="mono muted">No incidents match this filter.</p>'}
+  <p class="note">${esc(I.method)} Drafts are written only from source facts and need an editor's check before publishing.</p>`}
+function incRow(i){const t0=Date.parse(i.firstPublishedAt),td=Date.parse(i.firstDetectedAt);const open=incOpen.has(i.id);const d=i.draft;
+ const cp=(k,l)=>d?.[k]?`<h5><span>${l}</span><button class="btn" style="min-height:26px;padding:2px 8px" data-copy="${esc(i.id)}|${k}">COPY</button></h5><pre>${esc(d[k])}</pre>`:'';
+ return `<div class="inc${open?' open':''}" data-id="${esc(i.id)}"><button type="button" data-tog="${esc(i.id)}"><div class="pr" style="color:${prCol(i.priority)}">${esc(i.priority)}</div><div>
+  <h4>${i.alert?'<span class="pill DOWN">NEW ALERT</span> ':''}<span class="pill T-${esc(i.tier)}">${esc(i.tier)}</span> ${esc(i.headline)}</h4>
+  <div class="mt"><span>${esc(i.organisation||'org n/a')}</span><span>${esc(i.country||'country n/a')}</span>${i.sector?`<span>${esc(i.sector)}</span>`:''}<span>${esc(i.type)}</span><span>first published ${isFinite(t0)?ago(t0):'—'} (${esc(i.originalSource)})</span><span>${i.reports.length} report${i.reports.length>1?'s':''}</span>${i.conflicts?.length?'<span style="color:var(--amber)">⚠ conflicting info</span>':''}</div></div></button>
+  <div class="det"><div class="muted">${esc(i.tierReason)}</div>
+  <dl><dt>FIRST PUBLISHED</dt><dd>${isFinite(t0)?utc(t0):'—'}</dd><dt>FIRST DETECTED</dt><dd>${isFinite(td)?utc(td):'—'}${isFinite(t0)&&isFinite(td)&&td>=t0?` <span class="muted">(+${mins((td-t0)/6e4)})</span>`:''}</dd><dt>CONFIRMED</dt><dd>${i.confirmedAt?utc(Date.parse(i.confirmedAt))+' · '+esc(i.confirmedBy||''):'not yet'}</dd><dt>PRIORITY</dt><dd>${esc((i.priorityReasons||[]).join(' · '))}</dd>${i.figures?.length?`<dt>FIGURES</dt><dd>${esc(i.figures.join(' · '))}</dd>`:''}${i.conflicts?.length?`<dt style="color:var(--amber)">CONFLICTS</dt><dd>${esc(i.conflicts.join(' / '))}</dd>`:''}</dl>
+  <h5><span>REPORT TIMELINE (OLDEST FIRST)</span></h5><ol>${i.reports.map(r=>{const u=safeUrl(r.link);return`<li><b>${esc(r.source)}</b> <span class="muted">[${esc(r.kind)}] ${isFinite(Date.parse(r.publishedAt))?utc(Date.parse(r.publishedAt)):''}</span> — ${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${esc(r.title)}</a>`:esc(r.title)}</li>`}).join('')}</ol>
+  ${d?cp('brief','BREAKING CYBER NEWS BRIEF')+cp('headline','GRAPHIC HEADLINE')+cp('caption','INSTAGRAM CAPTION')+cp('reel','REEL SCRIPT')+cp('hashtags','HASHTAGS'):`<p class="note">No publication draft: ${i.tier==='UNVERIFIED'?'unverified incidents are not drafted.':'priority below 40.'}</p>`}</div></div>`}
+$('#p-intel').onclick=async e=>{const f=e.target.closest('[data-f]');if(f){incF=f.dataset.f;store.set('gim.incF',incF);drawIntel();return}
+ const c=e.target.closest('[data-copy]');if(c){const[id,k]=c.dataset.copy.split('|');const i=(D?.intel?.incidents||[]).find(x=>x.id===id);try{await navigator.clipboard.writeText(i?.draft?.[k]||'');c.textContent='COPIED'}catch{c.textContent='BLOCKED'}setTimeout(()=>c.textContent='COPY',1500);return}
+ const t=e.target.closest('[data-tog]');if(t){const id=t.dataset.tog;incOpen.has(id)?incOpen.delete(id):incOpen.add(id);t.parentElement.classList.toggle('open')}};
+function drawLatency(){const el=$('#p-latency');const I=D?.intel;
+ if(!I){el.innerHTML=`<p class="mono muted">${D?'Latency stats start with the next data update.':'Loading…'}</p>`;return}
+ const age=D?(Date.now()-Date.parse(D.generatedAt))/6e4:null;const p=I.pipeline||{};
+ const rows=[...(I.health||[])].sort((a,b)=>(a.medianLagMin??1e9)-(b.medianLagMin??1e9));
+ el.innerHTML=`<div class="board" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px">
+  ${[['COLLECTION CYCLE','every 5 min','max wait before a published item is fetched'],['FETCH TIME',p.fetchMs!=null?(p.fetchMs/1e3).toFixed(1)+'s':'—','all sources, in parallel'],['INCIDENT ENGINE',p.collectMs!=null?(p.collectMs/1e3).toFixed(1)+'s':'—',`${p.newReports??0} new reports · ${p.incidents??0} incidents`],['DATA AGE NOW',mins(age),'snapshot age in this browser (includes CDN cache ≤5 min)']].map(([a,b,c])=>`<div class="box"><div class="sub">${a}</div><b class="mono" style="font-size:18px">${esc(b)}</b><div class="note" style="margin-top:4px">${esc(c)}</div></div>`).join('')}</div>
+  <table class="lat"><thead><tr><th>SOURCE</th><th>TYPE</th><th>UPTIME</th><th>MEDIAN LAG</th><th>P90 LAG</th><th>SAMPLES</th></tr></thead><tbody>
+  ${rows.map(h=>`<tr><td>${esc(h.name)}</td><td class="muted">${esc(h.kind)}</td><td style="color:${h.uptimePct==null?'inherit':h.uptimePct>=95?'var(--green)':h.uptimePct>=80?'var(--amber)':'var(--red)'}">${h.uptimePct==null?'—':esc(h.uptimePct)+'%'}</td><td>${mins(h.medianLagMin)}</td><td>${mins(h.p90LagMin)}</td><td class="muted">${(h.lagsMin||[]).length}</td></tr>`).join('')}</tbody></table>
+  <p class="note">Lag = when this monitor first saw an item minus the time the source says it published it, for items published in the last 6 h. It includes the source's own feed delay plus up to one 5-minute cycle. Uptime = share of recent runs (last 48 h) where the source answered. Sources with few samples are not yet reliable.</p>`}
+
 /* ---------- dock ---------- */
 function drawDockTabs(){const act=(D?.correlation?.signals||[]).filter(s=>s.active).length;
- $('#dtabs').innerHTML=[['patterns','PATTERN & SCENARIO ENGINE',act,'r'],['rules','CUSTOM RULES',rules.length,''],['board','INVESTIGATION BOARD',pinE.length+pinN.length,'']].map(([k,l,n,c])=>`<button class="dtab${dtab===k?' on':''}" data-d="${k}">${l}${n?`<span class="badge ${c}">${n}</span>`:''}</button>`).join('')}
+ $('#dtabs').innerHTML=[['patterns','PATTERN & SCENARIO ENGINE',act,'r'],['intel','CYBER INCIDENTS',(D?.intel?.incidents||[]).filter(i=>i.priority>=60).length,'r'],['latency','SOURCE LATENCY',0,''],['rules','CUSTOM RULES',rules.length,''],['board','INVESTIGATION BOARD',pinE.length+pinN.length,'']].map(([k,l,n,c])=>`<button class="dtab${dtab===k?' on':''}" data-d="${k}">${l}${n?`<span class="badge ${c}">${n}</span>`:''}</button>`).join('')}
 $('#dtabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;dtab=b.dataset.d;document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+dtab));drawDockTabs()};
 
 /* ---------- boot ---------- */

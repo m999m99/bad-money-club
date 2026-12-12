@@ -1,12 +1,12 @@
 name: Intel monitor data
 
-# Fetches live markets, threat events, news and the economic calendar every
-# 10 minutes and publishes one JSON snapshot to the `monitor-data` branch, which
+# Fetches live markets, threat events, news, cyber incidents and the economic
+# calendar every 5 minutes and publishes one JSON snapshot to the `monitor-data` branch, which
 # monitor/index.html reads. Each run also appends a line to the history log on
 # the `monitor-history` branch.
 #
 # GitHub's `schedule` trigger proved unreliable here (it never fired), so each run
-# is a long-lived loop: it collects every 10 minutes for about 5.5 hours, then
+# is a long-lived loop: it collects every 5 minutes for about 5.5 hours, then
 # starts its own successor with workflow_dispatch. The cron stays as a backstop
 # (every 2 h) that restarts the chain if it ever breaks. A newer run (push to main, manual
 # dispatch, cron) cancels the running loop and takes over, so code changes apply
@@ -36,10 +36,12 @@ jobs:
     timeout-minutes: 350
     env:
       URLHAUS_AUTH_KEY: ${{ secrets.URLHAUS_AUTH_KEY }}
+      # Optional: phone alerts for high-priority cyber incidents via ntfy.sh (see README).
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
       REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
-      # Loop length: 33 cycles x 10 min = 5.5 h, safely inside the 6 h job limit.
-      CYCLES: '33'
-      INTERVAL: '600'
+      # Loop length: 66 cycles x 5 min = 5.5 h, safely inside the 6 h job limit.
+      CYCLES: '66'
+      INTERVAL: '300'
     steps:
       - uses: actions/checkout@v4
 
@@ -53,7 +55,7 @@ jobs:
         working-directory: global-intel-monitor
         run: npm ci --no-audit --no-fund
 
-      - name: Collect and publish every 10 minutes
+      - name: Collect and publish every 5 minutes
         working-directory: global-intel-monitor
         run: |
           set -u
@@ -62,13 +64,15 @@ jobs:
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git fetch -q --depth=1 origin monitor-data 2>/dev/null; then
             git show FETCH_HEAD:data.json > "$T/prev.json" || true
+            git show FETCH_HEAD:state.json > "$T/state.json" 2>/dev/null || true
           fi
 
           publish() {
             rm -rf "$T/out" && mkdir -p "$T/out"
             cp "$T/data.json" "$T/out/data.json"
+            [ -f "$T/state.json" ] && cp "$T/state.json" "$T/out/state.json"
             git -C "$T/out" init -q -b monitor-data
-            git -C "$T/out" add data.json
+            git -C "$T/out" add data.json $( [ -f "$T/out/state.json" ] && echo state.json )
             git -C "$T/out" commit -q -m "Monitor snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
             git -C "$T/out" push -q --force "$REMOTE" monitor-data
           }
@@ -98,7 +102,7 @@ jobs:
             start=$(date +%s)
             echo "::group::Cycle $i/$CYCLES at $(date -u +%H:%M:%SZ)"
             # One bad cycle (feed outage, push race) must not end the loop.
-            if timeout 180 npm run -s collect -- "$T/data.json" "$T/prev.json"; then
+            if timeout 180 npm run -s collect -- "$T/data.json" "$T/prev.json" "$T/state.json"; then
               publish || echo "::warning::publish failed in cycle $i"
               history || echo "::warning::history append failed in cycle $i"
               cp "$T/data.json" "$T/prev.json"

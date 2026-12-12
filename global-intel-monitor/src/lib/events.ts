@@ -3,6 +3,9 @@ import { classifyEvent, scoreSeverity } from './classify';
 import { carriedGdelt, loadGdeltEvents } from './gdelt';
 import { COUNTRY_BY_ISO, countryFromHost, geocodeText, jitter, vendorHq } from './geo';
 import { AU_CYBER_FEED, getNews } from './news';
+
+// Search feeds restricted to Australian stories: a headline naming only a company still belongs in Australia.
+const AU_ONLY_FEEDS = new Set([AU_CYBER_FEED, 'AU critical-sector cyber (via Google News)', 'ACSC (via Google News)']);
 import type { EventsResponse, IntelEvent, SourceStatus } from './types';
 
 export const EVENTS_POLL_MS = 90_000;
@@ -161,7 +164,7 @@ async function newsEvents(): Promise<{ events: IntelEvent[]; ok: boolean }> {
     // The AU cyber search feed only returns Australian stories, so a headline that
     // names just a company ("Medibank hack: Russian man sanctioned") still belongs in Australia.
     const place =
-      n.source === AU_CYBER_FEED
+      AU_ONLY_FEEDS.has(n.source)
         ? (/australia|aussie/i.test(text) ? COUNTRY_BY_ISO.AU : geocodeText(n.title)) ?? COUNTRY_BY_ISO.AU
         : geocodeText(n.title) ?? geocodeText(n.summary);
     if (!place) continue;
@@ -169,8 +172,8 @@ async function newsEvents(): Promise<{ events: IntelEvent[]; ok: boolean }> {
     events.push({
       id: `news-${n.id}`,
       title: n.title,
-      // Every story in the AU cyber feed matched a cyber search, so keep it on the cyber layer.
-      category: n.source === AU_CYBER_FEED ? 'CYBER' : classifyEvent(text),
+      // Stories from cyber-specific feeds stay on the cyber layer whatever else they mention.
+      category: AU_ONLY_FEEDS.has(n.source) || (n.kind && n.kind !== 'general') ? 'CYBER' : classifyEvent(text),
       severity: scoreSeverity(text),
       lat: place.lat + dy,
       lng: place.lng + dx,
