@@ -1,0 +1,40 @@
+name: probe-sources (temporary)
+on:
+  push:
+    branches: [ccr-fe7d2eaf-csq0s1]
+    paths: ['.github/workflows/probe-sources.yml']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          UA="Mozilla/5.0 (compatible; GlobalIntelMonitor/1.0)"
+          check() {
+            code=$(curl -s -L -m 20 -A "$UA" -o /tmp/f -w "%{http_code} %{content_type}" "$2")
+            n=$(grep -o -i "<item\|<entry" /tmp/f | wc -l)
+            first=$(grep -o -i -m1 "<pubDate>[^<]*\|<updated>[^<]*\|<published>[^<]*\|<dc:date>[^<]*" /tmp/f | head -1)
+            t=$(grep -o -i "<title>[^<]*" /tmp/f | sed -n 2p | cut -c1-90)
+            echo "SRC | $1 | $code | items=$n | $first | $t"
+          }
+          check "CISA advisories" "https://www.cisa.gov/cybersecurity-advisories/all.xml"
+          check "CISA news" "https://www.cisa.gov/news.xml"
+          check "ACSC alerts" "https://www.cyber.gov.au/rss/alerts"
+          check "ACSC advisories" "https://www.cyber.gov.au/rss/advisories"
+          check "ACSC news" "https://www.cyber.gov.au/rss/news"
+          check "CERT-EU advisories" "https://cert.europa.eu/publications/security-advisories-rss"
+          check "CERT-EU threat intel" "https://cert.europa.eu/publications/threat-intelligence-rss"
+          check "NCSC UK" "https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml"
+          check "The Record" "https://therecord.media/feed"
+          check "SecurityWeek" "https://www.securityweek.com/feed/"
+          check "DataBreaches.net" "https://databreaches.net/feed/"
+          check "Krebs" "https://krebsonsecurity.com/feed/"
+          check "Dark Reading" "https://www.darkreading.com/rss.xml"
+          check "GNews Reuters cyber" "https://news.google.com/rss/search?q=$(python3 -c 'import urllib.parse;print(urllib.parse.quote("(cyberattack OR ransomware OR \"data breach\" OR hackers) (site:reuters.com OR site:apnews.com) when:2d"))')&hl=en-US&gl=US&ceid=US:en"
+          check "GNews AU gov/bank cyber" "https://news.google.com/rss/search?q=$(python3 -c 'import urllib.parse;print(urllib.parse.quote("(cyberattack OR \"cyber incident\" OR \"data breach\" OR ransomware) (bank OR government OR telco OR hospital OR energy) Australia when:1d"))')&hl=en-AU&gl=AU&ceid=AU:en"
+          echo "== ransomware.live"
+          for u in https://api.ransomware.live/v2/recentvictims https://api.ransomware.live/recentvictims; do
+            code=$(curl -s -m 20 -A "$UA" -o /tmp/r -w "%{http_code}" "$u"); echo "RW | $u | $code | $(head -c 400 /tmp/r)"; done
+          echo "== HIBP"
+          code=$(curl -s -m 20 -A "$UA" -o /tmp/h -w "%{http_code}" "https://haveibeenpwned.com/api/v3/latestbreach"); echo "HIBP | $code | $(head -c 400 /tmp/h)"
+          echo "== ntfy"
+          curl -s -m 10 -o /dev/null -w "ntfy %{http_code}\n" https://ntfy.sh/v1/health
