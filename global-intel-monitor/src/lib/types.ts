@@ -78,7 +78,13 @@ export interface NewsItem {
   category: NewsCategory;
   keywords: string[];
   trending: string[];
+  /** Source type: official agency, specialist cyber outlet, news wire, search aggregator or general news. */
+  kind?: SourceKind;
+  /** False when the feed gave no publish date and publishedAt is the fetch time. */
+  dateKnown?: boolean;
 }
+
+export type SourceKind = 'official' | 'specialist' | 'wire' | 'aggregator' | 'general';
 
 export interface TrendingCluster {
   keyword: string;

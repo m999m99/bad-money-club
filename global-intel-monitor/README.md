@@ -21,10 +21,30 @@ Optional: copy `.env.example` to `.env.local` and set `URLHAUS_AUTH_KEY` (free f
 | Telemetry bar | `/api/markets` | CoinGecko (BTC, falls back to Yahoo `BTC-USD`), Yahoo Finance v8 chart (`GC=F`, `CL=F`, `BZ=F`, `DX-Y.NYB`) | 45s / 40s |
 | Threat map | `/api/events` | GDELT 2.0 event exports (15-min files), CISA KEV, abuse.ch URLhaus (+ ip-api.com batch geolocation), headlines geocoded from the news wire | 90s / 5–30 min per source |
 | Economic calendar | `/api/calendar` | Forex Factory weekly calendar feed (high-impact releases only: rate decisions, CPI, NFP, GDP...) | 10 min |
-| Intel wire | `/api/news` | BBC World, Al Jazeera, BleepingComputer, The Hacker News, OilPrice.com RSS | 60s / 55s |
+| Intel wire | `/api/news` | BBC World, Al Jazeera, BleepingComputer, The Hacker News, OilPrice.com; official: CISA advisories, CERT-EU, NCSC UK, ACSC (via Google News `site:cyber.gov.au`); specialist: The Record, SecurityWeek, DataBreaches.net, Krebs on Security, Dark Reading; wire: Reuters/AP cyber (via Google News); Google News AU cyber + AU critical-sector searches | 60s / 55s |
+| Cyber incidents | collector only (`src/lib/intel.ts`) | Every cyber item from the wire, plus ransomware.live recent victims (leak-site claims) and Have I Been Pwned latest breach | each collector cycle (5 min) |
 | Pattern engine | `/api/correlation` | Computed from the three above | 60s |
 
 Every upstream call has a timeout and goes through a stale-while-error cache (`src/lib/cache.ts`). When a source fails, the last good data is served with a `CACHED` pill. A source with no data yet shows `DOWN`, and its error appears in the tooltip.
+
+## Cyber incident engine and alerts
+
+`src/lib/intel.ts` turns individual reports into incident records. Reports about the same organisation (or with near-identical headlines) within 7 days are merged. Each incident keeps its original source, first published time, first detected time, confirmed time (if any), every report in order, figures mentioned, and conflicts between sources.
+
+Verification tiers:
+
+| Tier | Meaning |
+|---|---|
+| CONFIRMED | An official agency (CISA, CERT-EU, NCSC, ACSC) published it, a credible outlet reports that the organisation confirmed it, or HIBP lists it as verified. |
+| REPORTED | Credible media report it without hedging, and there is no confirmation yet. |
+| CLAIMED | Only a threat actor claims it (ransomware leak site). Not verified. |
+| UNVERIFIED | Hedged reporting ("allegedly", "reportedly") or aggregator-only. |
+
+Priority (0–100) favours Australia, finance, government, critical infrastructure, large data exposures, nation-state and supply-chain activity, and multi-source corroboration. Incidents scoring 60 or more raise an alert once when they first appear, and again only if they are upgraded (for example, a claim becomes confirmed). Incidents with priority 40+ that aren't UNVERIFIED get a content draft (brief, headline, Instagram caption, Reel script, hashtags) built only from the stored facts. Unknown fields say "Not confirmed".
+
+The collector keeps a small state file (`state.json` on `monitor-data`) so it knows what it has already seen and alerted, and can measure per-source latency and uptime.
+
+**Phone alerts (optional, free):** install the ntfy app (ntfy.sh), subscribe to a long random topic name (treat it like a password: anyone who knows it can read the alerts), then add a repository secret `NTFY_TOPIC` with that name (Settings → Secrets and variables → Actions). Without the secret, no alerts are sent and everything else works.
 
 ## Accuracy caveats
 
@@ -35,6 +55,11 @@ Every upstream call has a timeout and goes through a stale-while-error cache (`s
 - **CISA KEV entries are plotted at the vendor's HQ**, which is approximate (`geoPrecision: approx`) and is not where an attack came from. KEV `dateAdded` is a date only, so use the `7D` window to see them.
 - **URLhaus hosts** are geolocated with ip-api.com. If that lookup fails, the host's ccTLD country centroid is used instead.
 - **News-derived pins** are geocoded from headline text to a country or hotspot centroid.
+- **Cyber incident fields are extracted heuristically from headlines.** Organisation, country and sector can be wrong, and two unrelated stories can occasionally merge. "Confirmed (reports organisation confirmation)" means a credible outlet's headline says the organisation confirmed it, not that this monitor checked the organisation's own statement. Always open the source before publishing.
+- **Ransomware leak-site entries are criminal claims.** They are labelled CLAIMED and never shown as fact.
+- **Latency** is measured only for items published in the last 6 hours, from the source's own timestamp, and only after the collector has run once with saved state. The page itself can lag up to ~5 minutes behind the collector because GitHub's raw-file CDN caches `data.json`.
+- **The ACSC website blocks GitHub's servers,** so ACSC items arrive via Google News, which adds delay.
+- New feeds feed the incident engine and the map, but **the escalation score still uses only the original five feeds** so its history stays comparable.
 - **The escalation score and pattern thresholds are heuristics and have not been backtested.** The weights are documented in `src/lib/correlation.ts`. Historical precedents are approximate context, not forecasts.
 
 ## Layout

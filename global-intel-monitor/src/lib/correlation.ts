@@ -1,3 +1,4 @@
+import { SCORE_FEEDS } from './news';
 import { isAiInfraText, isCyberText } from './classify';
 import { getEvents } from './events';
 import { CHOKEPOINTS, inGulfRedSeaRegion, pointInPolygon } from './geo';
@@ -21,9 +22,11 @@ export function computeCorrelation(m: MarketsResponse, ev: EventsResponse, nw: N
   const brent = q('BRENT');
   const dxy = q('DXY');
 
-  const ev24 = ev.events.filter((e) => now - new Date(e.timestamp).getTime() <= 24 * H);
-  const ev7d = ev.events.filter((e) => now - new Date(e.timestamp).getTime() <= 7 * 24 * H);
-  const news24 = nw.items.filter((n) => now - new Date(n.publishedAt).getTime() <= 24 * H);
+  // Only the score's original feeds count (see SCORE_FEEDS), so added sources don't shift it.
+  const scored = (e: { source: string }) => !e.source.startsWith('News · ') || SCORE_FEEDS.has(e.source.slice(7));
+  const ev24 = ev.events.filter((e) => scored(e) && now - new Date(e.timestamp).getTime() <= 24 * H);
+  const ev7d = ev.events.filter((e) => scored(e) && now - new Date(e.timestamp).getTime() <= 7 * 24 * H);
+  const news24 = nw.items.filter((n) => SCORE_FEEDS.has(n.source) && now - new Date(n.publishedAt).getTime() <= 24 * H);
 
   /* --- 1. incident velocity --- */
   const sevSum = ev24.reduce((s, e) => s + e.severity, 0);
