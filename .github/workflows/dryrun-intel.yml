@@ -1,0 +1,35 @@
+# TEMPORARY dry run of the collector on GitHub runners. Publishes nothing. Removed before merge.
+name: dryrun-intel
+on:
+  push:
+    branches: [ccr-fe7d2eaf-csq0s1]
+    paths: ['.github/workflows/dryrun-intel.yml']
+permissions:
+  contents: read
+jobs:
+  dry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - working-directory: global-intel-monitor
+        run: npm ci --no-audit --no-fund
+      - working-directory: global-intel-monitor
+        shell: bash {0}
+        run: |
+          T=$(mktemp -d)
+          timeout 180 npm run -s collect -- $T/d1.json "" $T/state.json; echo "exit1=$?"
+          echo "---- cycle 2 ----"
+          timeout 180 npm run -s collect -- $T/d2.json $T/d1.json $T/state.json; echo "exit2=$?"
+          node -e '
+            const d=require(process.argv[1]); const i=d.intel||{};
+            console.log("incidents",(i.incidents||[]).length,"alerts",JSON.stringify((i.incidents||[]).filter(x=>x.alert).map(x=>x.headline)));
+            const by={};(i.incidents||[]).forEach(x=>by[x.tier]=(by[x.tier]||0)+1);console.log("tiers",JSON.stringify(by));
+            console.log("pipeline",JSON.stringify(i.pipeline));
+            (i.sources||[]).forEach(s=>console.log("SRC",JSON.stringify(s)));
+            (i.incidents||[]).slice(0,12).forEach(x=>console.log("INC",x.priority,x.tier,x.country,x.sector,"|",x.organisation,"|",x.headline.slice(0,110),"| n=",x.reports.length));
+            console.log("newsSources",JSON.stringify((d.newsSources||d.sources||[]).map?.(s=>[s.name,s.status,s.count])));
+          ' $T/d2.json
+          ls -la $T
