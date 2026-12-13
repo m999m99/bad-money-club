@@ -169,11 +169,15 @@ async function newsEvents(): Promise<{ events: IntelEvent[]; ok: boolean }> {
         : geocodeText(n.title) ?? geocodeText(n.summary);
     if (!place) continue;
     const [dx, dy] = jitter(n.id, place.precision === 'country' ? 1.4 : 0.4);
+    const cyberFeed = AU_ONLY_FEEDS.has(n.source) || (!!n.kind && n.kind !== 'general');
+    const guess = classifyEvent(text);
     events.push({
       id: `news-${n.id}`,
       title: n.title,
       // Stories from cyber-specific feeds stay on the cyber layer whatever else they mention.
-      category: AU_ONLY_FEEDS.has(n.source) || (n.kind && n.kind !== 'general') ? 'CYBER' : classifyEvent(text),
+      // ...unless nothing in the story is cyber and it is about infrastructure (e.g. a bank
+      // app outage with no attack reported), which belongs on the AI & INFRA layer.
+      category: cyberFeed && guess !== 'AI_INFRA' ? 'CYBER' : guess,
       severity: scoreSeverity(text),
       lat: place.lat + dy,
       lng: place.lng + dx,

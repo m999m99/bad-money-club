@@ -21,7 +21,7 @@ Optional: copy `.env.example` to `.env.local` and set `URLHAUS_AUTH_KEY` (free f
 | Telemetry bar | `/api/markets` | CoinGecko (BTC, falls back to Yahoo `BTC-USD`), Yahoo Finance v8 chart (`GC=F`, `CL=F`, `BZ=F`, `DX-Y.NYB`) | 45s / 40s |
 | Threat map | `/api/events` | GDELT 2.0 event exports (15-min files), CISA KEV, abuse.ch URLhaus (+ ip-api.com batch geolocation), headlines geocoded from the news wire | 90s / 5–30 min per source |
 | Economic calendar | `/api/calendar` | Forex Factory weekly calendar feed (high-impact releases only: rate decisions, CPI, NFP, GDP...) | 10 min |
-| Intel wire | `/api/news` | BBC World, Al Jazeera, BleepingComputer, The Hacker News, OilPrice.com; official: CISA advisories, CERT-EU, NCSC UK, ACSC (via Google News `site:cyber.gov.au`); specialist: The Record, SecurityWeek, DataBreaches.net, Krebs on Security, Dark Reading; wire: Reuters/AP cyber (via Google News); Google News AU cyber + AU critical-sector searches | 60s / 55s |
+| Intel wire | `/api/news` | BBC World, Al Jazeera, BleepingComputer, The Hacker News, OilPrice.com; official: CISA advisories, CERT-EU, NCSC UK, ACSC (via Google News `site:cyber.gov.au`); specialist: The Record, SecurityWeek, DataBreaches.net, Krebs on Security, Dark Reading; wire: Reuters/AP cyber (via Google News); Google News AU cyber + AU critical-sector searches; AI & infrastructure: DatacenterDynamics, infrastructure-outage search (via Google News) | 60s / 55s |
 | Cyber incidents | collector only (`src/lib/intel.ts`) | Every cyber item from the wire, plus ransomware.live recent victims (leak-site claims) and Have I Been Pwned latest breach | each collector cycle (5 min) |
 | Pattern engine | `/api/correlation` | Computed from the three above | 60s |
 
@@ -59,6 +59,9 @@ The collector keeps a small state file (`state.json` on `monitor-data`) so it kn
 - **Ransomware leak-site entries are criminal claims.** They are labelled CLAIMED and never shown as fact.
 - **Latency** is measured only for items published in the last 6 hours, from the source's own timestamp, and only after the collector has run once with saved state. The page itself can lag up to ~5 minutes behind the collector because GitHub's raw-file CDN caches `data.json`.
 - **The ACSC website blocks GitHub's servers,** so ACSC items arrive via Google News, which adds delay.
+- **Google News searches keep only the last 7 days.** Google sometimes ignores the date limit on long queries and returns stories months old.
+- **Feed dates with European or Australian zone names** (CET, CEST, AEDT...) are converted; JavaScript can't read them natively. An item with no readable date shows the fetch time, is listed after dated items, and is left out of trending and latency stats.
+- **The AI & INFRA map layer is thin at weekends.** Map pins cover the last 24 h, and infrastructure trade press publishes mostly on weekdays. Stories from cyber feeds that mention only an outage (no attack) go on this layer, not the cyber layer.
 - New feeds feed the incident engine and the map, but **the escalation score still uses only the original five feeds** so its history stays comparable.
 - **The escalation score and pattern thresholds are heuristics and have not been backtested.** The weights are documented in `src/lib/correlation.ts`. Historical precedents are approximate context, not forecasts.
 

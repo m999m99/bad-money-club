@@ -14,7 +14,9 @@ export interface Place {
 
 // [iso2, name, lat, lng, ...aliases]
 const COUNTRY_ROWS: Array<[string, string, number, number, ...string[]]> = [
-  ['US', 'United States', 39.8, -98.6, 'u.s.', 'usa', 'america', 'washington', 'pentagon', 'white house'],
+  ['US', 'United States', 39.8, -98.6, 'u.s.', 'usa', 'america', 'washington', 'pentagon', 'white house',
+    // US states (not Georgia, which is also a country), so US data-centre and outage stories can be placed.
+    'alabama', 'alaska', 'arizona', 'arkansas', 'california', 'colorado', 'connecticut', 'delaware', 'florida', 'hawaii', 'idaho', 'illinois', 'indiana', 'iowa', 'kansas', 'kentucky', 'louisiana', 'maine', 'maryland', 'massachusetts', 'michigan', 'minnesota', 'mississippi', 'missouri', 'montana', 'nebraska', 'nevada', 'ohio', 'oklahoma', 'oregon', 'pennsylvania', 'tennessee', 'texas', 'utah', 'vermont', 'virginia', 'wisconsin', 'wyoming', 'new york', 'new jersey', 'new mexico', 'north carolina', 'south carolina', 'north dakota', 'south dakota', 'west virginia', 'rhode island', 'new hampshire'],
   ['CA', 'Canada', 56.1, -106.3, 'canadian', 'ottawa'],
   ['MX', 'Mexico', 23.6, -102.5, 'mexican'],
   ['BR', 'Brazil', -14.2, -51.9, 'brazilian'],

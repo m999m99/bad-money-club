@@ -242,6 +242,11 @@ const NAME_STOP = new Set(
   'Confirms Confirmed Says Said Hit Hits Suffers Suffered Reports Reported Discloses Disclosed Warns Warned Targets Targeted Target Pulls Pulled Probes Investigates Hacked Breached Shuts Takes Faces Fined Sued Denies Admits Notifies Urges Launches Restores'.split(' '),
 );
 
+const AU_STATE: Record<string, string> = Object.fromEntries(
+  ([['Tasmanian', 'tas tasmania tasmanian'], ['Queensland', 'qld queensland'], ['NSW', 'nsw'], ['Victorian', 'vic victoria victorian'],
+    ['South Australian', 'sa'], ['WA', 'wa'], ['NT', 'nt'], ['ACT', 'act']] as const)
+    .flatMap(([k, v]) => v.split(' ').map((a) => [a, k] as const)),
+);
 // Common short names, so reports using either form merge into one incident.
 const ORG_ALIAS: Record<string, string> = { commbank: 'Commonwealth Bank', cba: 'Commonwealth Bank', nab: 'National Australia Bank', anz: 'ANZ', 'westpac group': 'Westpac' };
 
@@ -271,6 +276,9 @@ export function extractOrg(title: string): string | null {
   flush();
   const name = best.join(' ').trim();
   if (name.length < 3) return null;
+  // "Tas government", "Tasmanian government" and "Tasmania's government" are one organisation.
+  const state = AU_STATE[name.toLowerCase()];
+  if (state && /\b(gov\w*|department|agency|health|police)\b/i.test(title)) return `${state} Government`;
   return ORG_ALIAS[name.toLowerCase()] ?? name;
 }
 
