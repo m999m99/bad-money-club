@@ -400,7 +400,7 @@ function drawCal(){const all=calEv();const src=D?.calendar?.source;
 function tickCal(){const el=$('#calnext');if(!el)return;const now=Date.now();
  const list=calEv().filter(e=>calCcy==='ALL'||e.currency===calCcy);
  const nx=list.find(e=>e.t>now);
- if(!nx){el.innerHTML=`<span class="muted">${list.length?'No more releases this week':'—'}</span>`;}
+ if(!nx){el.innerHTML=`<span class="muted">${list.length?'This week is done. Next week\'s releases appear when Forex Factory publishes them (usually over the weekend).':'—'}</span>`;}
  else{const same=list.filter(e=>e.t===nx.t);el.innerHTML=`<span>NEXT · <span style="color:var(--cyan)">${esc(nx.currency)}</span> ${esc(same.map(e=>e.title).slice(0,2).join(' + '))}${same.length>2?' +'+(same.length-2):''}</span><b>in ${until(nx.t-now)}</b>`}
  document.querySelectorAll('#callist .ev[data-t]').forEach(li=>{const c=calCls(+li.dataset.t);li.classList.toggle('past',c==='past');li.classList.toggle('now',c==='now');li.classList.toggle('soon',c==='soon')});
  // one sonar ping when a release in the current filter is 15 minutes out (only if sound is on)
@@ -482,7 +482,7 @@ function drawIntel(){const el=$('#p-intel');const I=D?.intel;
  const cnt=k=>all.filter(INC_F[k][1]).length;
  el.innerHTML=`<div class="chips" style="padding:0 0 10px;border:0">${Object.entries(INC_F).map(([k,[l]])=>`<button class="chip${incF===k?' on':''}" data-f="${k}">${l} <span class="muted">${cnt(k)}</span></button>`).join('')}
   <span class="sep"></span><span class="sub">TIERS: <b class="T-CONFIRMED">CONFIRMED</b> official/org-confirmed · <b class="T-REPORTED">REPORTED</b> credible outlet · <b class="T-CLAIMED">CLAIMED</b> threat actor · <b class="T-UNVERIFIED">UNVERIFIED</b></span></div>
-  ${list.length?list.slice(0,80).map(incRow).join(''):'<p class="mono muted">No incidents match this filter.</p>'}
+  ${list.length?list.slice(0,80).map(incRow).join('')+(list.length>80?`<p class="mono muted">Showing the top 80 of ${list.length} by priority.</p>`:''):'<p class="mono muted">No incidents match this filter.</p>'}
   <p class="note">${esc(I.method)} Drafts are written only from source facts and need an editor's check before publishing.</p>`}
 function incRow(i){const t0=Date.parse(i.firstPublishedAt),td=Date.parse(i.firstDetectedAt);const open=incOpen.has(i.id);const d=i.draft;
  const cp=(k,l)=>d?.[k]?`<h5><span>${l}</span><button class="btn" style="min-height:26px;padding:2px 8px" data-copy="${esc(i.id)}|${k}">COPY</button></h5><pre>${esc(d[k])}</pre>`:'';

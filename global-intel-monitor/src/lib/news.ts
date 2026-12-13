@@ -145,6 +145,15 @@ export function computeTrending(items: Pick<NewsItem, 'id' | 'keywords' | 'publi
   return kept.slice(0, 12);
 }
 
+// Google News sometimes ignores "when:2d" on long queries and returns stories months old,
+// so search feeds keep only the last 7 days, newest first, capped.
+const SEARCH_MAX_AGE_MS = 7 * 24 * 3600_000;
+const searchItems = (items: RawItem[]) =>
+  items
+    .filter((it) => it.dateKnown === false || Date.now() - Date.parse(it.publishedAt) <= SEARCH_MAX_AGE_MS)
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+    .slice(0, SEARCH_FEED_MAX);
+
 let lastAll: RawItem[] = [];
 /** Every item from the last getNews() call, before cross-feed de-duplication (the incident engine merges copies itself). */
 export const allFeedItems = (): NewsItem[] => lastAll.map((it) => ({ ...it, trending: [] }));
@@ -168,9 +177,9 @@ export async function getNews(): Promise<NewsResponse> {
   // The original (score) feeds go first, so when a new feed carries the same story the
   // original keeps its copy and the escalation score's inputs stay comparable with history.
   const ordered = [...results].sort((a, b) => Number(!SCORE_FEEDS.has(a.f.name)) - Number(!SCORE_FEEDS.has(b.f.name)));
-  lastAll = ordered.flatMap(({ res }) => res.data ?? []);
+  lastAll = ordered.flatMap(({ f, res }) => (f.url.includes('news.google.com') ? searchItems(res.data ?? []) : res.data ?? []));
   for (const { f, res } of ordered) {
-    const items = f.url.includes('news.google.com') ? (res.data ?? []).slice().sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, SEARCH_FEED_MAX) : res.data ?? [];
+    const items = f.url.includes('news.google.com') ? searchItems(res.data ?? []) : res.data ?? [];
     for (const it of items) {
       const nt = normTitle(it.title);
       if (seenLink.has(it.link) || seenTitle.has(nt)) continue;
