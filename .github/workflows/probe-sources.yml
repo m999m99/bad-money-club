@@ -1,0 +1,21 @@
+# TEMPORARY probe. Removed before merge.
+name: probe-sources (temporary)
+on:
+  push:
+    branches: [ccr-fe7d2eaf-csq0s1]
+    paths: ['.github/workflows/probe-sources.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: bash {0}
+        run: |
+          UA="Mozilla/5.0 (compatible; intel-monitor)"
+          echo "=== CERT-EU head ==="; curl -sL -A "$UA" https://cert.europa.eu/publications/security-advisories-rss | head -c 2500; echo
+          echo "=== CERT-EU date-ish tags ==="; curl -sL -A "$UA" https://cert.europa.eu/publications/security-advisories-rss | grep -oiE "<[a-z:]*(date|pub|updated|published)[a-z:]*>[^<]*" | head -12
+          Q='("data centre" OR "data center" OR "subsea cable" OR "undersea cable" OR "power outage" OR "internet outage" OR "cloud outage" OR semiconductor OR "chip export" OR "AI chips" OR Nvidia OR TSMC) when:1d'
+          E=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))" "$Q")
+          echo "=== AI infra gnews ==="; curl -sL -A "$UA" "https://news.google.com/rss/search?q=$E&hl=en-US&gl=US&ceid=US:en" | grep -o "<title>[^<]*" | head -30
+          for u in https://www.datacenterdynamics.com/en/rss/ https://www.theregister.com/headlines.atom; do echo "=== $u"; curl -sL -A "$UA" -o /tmp/f -w "%{http_code} %{size_download}\n" "$u"; grep -o "<title>[^<]*" /tmp/f | head -5; done
