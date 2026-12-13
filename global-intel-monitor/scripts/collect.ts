@@ -8,7 +8,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { getMarkets } from '../src/lib/markets';
 import { getEvents } from '../src/lib/events';
 import { seedGdelt } from '../src/lib/gdelt';
-import { getNews } from '../src/lib/news';
+import { allFeedItems, getNews } from '../src/lib/news';
 import { getCalendar, seedCalendar } from '../src/lib/calendar';
 import { computeCorrelation } from '../src/lib/correlation';
 import { getIntel, intelState, seedIntel, type Incident } from '../src/lib/intel';
@@ -40,7 +40,7 @@ async function main() {
   const [markets, events, news, calendar] = await Promise.all([getMarkets(), getEvents(), getNews(), getCalendar()]);
   const fetchMs = Date.now() - t0;
   const correlation = computeCorrelation(markets, events, news);
-  const intel = await getIntel({ news: news.items, newsSources: news.sources });
+  const intel = await getIntel({ news: allFeedItems(), newsSources: news.sources });
   const snapshot = { generatedAt: new Date().toISOString(), markets, events, news, correlation, calendar, intel: { ...intel, pipeline: { ...intel.pipeline, fetchMs } } };
   writeFileSync(out, JSON.stringify(snapshot));
   if (statePath) writeFileSync(statePath, JSON.stringify(intelState()));

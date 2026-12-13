@@ -1,4 +1,4 @@
-# TEMPORARY probe. Removed before merge.
+# TEMPORARY probe + collector dry run. Publishes nothing. Removed before merge.
 name: probe-sources (temporary)
 on:
   push:
@@ -10,12 +10,25 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - shell: bash {0}
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - working-directory: global-intel-monitor
+        run: npm ci --no-audit --no-fund
+      - working-directory: global-intel-monitor
+        shell: bash {0}
         run: |
-          UA="Mozilla/5.0 (compatible; intel-monitor)"
-          echo "=== CERT-EU head ==="; curl -sL -A "$UA" https://cert.europa.eu/publications/security-advisories-rss | head -c 2500; echo
-          echo "=== CERT-EU date-ish tags ==="; curl -sL -A "$UA" https://cert.europa.eu/publications/security-advisories-rss | grep -oiE "<[a-z:]*(date|pub|updated|published)[a-z:]*>[^<]*" | head -12
-          Q='("data centre" OR "data center" OR "subsea cable" OR "undersea cable" OR "power outage" OR "internet outage" OR "cloud outage" OR semiconductor OR "chip export" OR "AI chips" OR Nvidia OR TSMC) when:1d'
-          E=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))" "$Q")
-          echo "=== AI infra gnews ==="; curl -sL -A "$UA" "https://news.google.com/rss/search?q=$E&hl=en-US&gl=US&ceid=US:en" | grep -o "<title>[^<]*" | head -30
-          for u in https://www.datacenterdynamics.com/en/rss/ https://www.theregister.com/headlines.atom; do echo "=== $u"; curl -sL -A "$UA" -o /tmp/f -w "%{http_code} %{size_download}\n" "$u"; grep -o "<title>[^<]*" /tmp/f | head -5; done
+          for u in ff_calendar_thisweek.json ff_calendar_nextweek.json; do echo "=== $u"; curl -s -o /tmp/c.json -w "%{http_code}\n" https://nfs.faireconomy.media/$u; head -c 300 /tmp/c.json; echo; done
+          T=$(mktemp -d)
+          timeout 180 npm run -s collect -- $T/d.json "" $T/state.json; echo "exit=$?"
+          node -e '
+            const d=require(process.argv[1]);const ev=d.events.events||d.events;const c={};ev.forEach(e=>c[e.category]=(c[e.category]||0)+1);console.log("cats",JSON.stringify(c));
+            ev.filter(e=>e.category==="AI_INFRA").slice(0,15).forEach(e=>console.log("AI",e.source,"|",e.title.slice(0,100)));
+            const it=d.news.items;console.log("undated",it.filter(n=>n.dateKnown===false).map(n=>n.source));
+            console.log("CERT-EU",JSON.stringify(it.filter(n=>n.source==="CERT-EU").map(n=>n.publishedAt)));
+            console.log("trend",JSON.stringify(d.news.trending.map(t=>[t.keyword,t.count])));
+            const by={};it.forEach(n=>by[n.source]=(by[n.source]||0)+1);console.log("items/feed",JSON.stringify(by));
+            console.log("score",d.correlation.score,JSON.stringify(d.correlation.components.map(c=>[c.key,c.value,c.detail])));
+            const i=d.intel;const t={};i.incidents.forEach(x=>t[x.tier]=(t[x.tier]||0)+1);console.log("intel",i.incidents.length,JSON.stringify(t),JSON.stringify(i.pipeline));
+          ' $T/d.json

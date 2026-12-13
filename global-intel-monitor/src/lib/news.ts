@@ -54,7 +54,31 @@ export const FEEDS: { name: string; url: string; kind: SourceKind }[] = [
       encodeURIComponent('(cyberattack OR "cyber attack" OR "cyber incident" OR "data breach" OR ransomware OR hackers OR hacked) Australia when:2d') +
       '&hl=en-AU&gl=AU&ceid=AU:en',
   },
+  // AI & infrastructure layer. Before these, the map's AI/INFRA layer depended on world-news
+  // headlines happening to mention chips or outages, and it was often empty.
+  { name: 'DatacenterDynamics', url: 'https://www.datacenterdynamics.com/en/rss/', kind: 'general' },
+  {
+    name: 'Infrastructure outages (via Google News)',
+    url: gnews('("subsea cable" OR "undersea cable" OR "internet outage" OR "internet shutdown" OR "cloud outage" OR "data center outage" OR "data centre outage" OR "nationwide blackout" OR "grid failure" OR "chip export") when:2d'),
+    kind: 'general',
+  },
 ];
+
+// JavaScript's Date only understands GMT/UTC and US zone names. Some feeds (CERT-EU)
+// write "CET"/"CEST", which parsed as invalid and made every item look brand new.
+const TZ_ABBR: Record<string, string> = {
+  CET: '+0100', CEST: '+0200', WET: '+0000', WEST: '+0100', EET: '+0200', EEST: '+0300', BST: '+0100', IST: '+0530',
+  AEST: '+1000', AEDT: '+1100', ACST: '+0930', ACDT: '+1030', AWST: '+0800', NZST: '+1200', NZDT: '+1300', JST: '+0900', KST: '+0900', SGT: '+0800', HKT: '+0800',
+};
+export function parseFeedDate(s?: string | null): Date | null {
+  if (!s) return null;
+  let d = new Date(s);
+  if (isNaN(d.getTime())) {
+    const m = s.trim().match(/^(.*\d)\s+([A-Z]{2,5})$/);
+    if (m && TZ_ABBR[m[2]]) d = new Date(`${m[1]} ${TZ_ABBR[m[2]]}`);
+  }
+  return isNaN(d.getTime()) ? null : d;
+}
 
 const parser = new Parser({
   timeout: 10_000,
@@ -73,8 +97,7 @@ async function loadFeed(name: string, url: string, kind: SourceKind): Promise<Ra
     if (url.includes('news.google.com')) title = title.replace(/\s+-\s+[^-]+$/, '').trim();
     const link = (it.link ?? it.guid ?? '').trim();
     if (!title || !link) continue;
-    const dateStr = it.isoDate ?? it.pubDate;
-    const d = dateStr ? new Date(dateStr) : null;
+    const d = parseFeedDate(it.isoDate ?? it.pubDate);
     const dateKnown = !!d && !isNaN(d.getTime());
     // Fall back to fetch time only for display; dateKnown=false keeps it out of latency stats.
     const publishedAt = dateKnown ? d!.toISOString() : new Date().toISOString();
@@ -122,6 +145,10 @@ export function computeTrending(items: Pick<NewsItem, 'id' | 'keywords' | 'publi
   return kept.slice(0, 12);
 }
 
+let lastAll: RawItem[] = [];
+/** Every item from the last getNews() call, before cross-feed de-duplication (the incident engine merges copies itself). */
+export const allFeedItems = (): NewsItem[] => lastAll.map((it) => ({ ...it, trending: [] }));
+
 export async function getNews(): Promise<NewsResponse> {
   const results = await Promise.all(
     FEEDS.map(async (f) => ({ f, res: await cached(`news:${f.url}`, FEED_TTL, () => loadFeed(f.name, f.url, f.kind), 45_000) })),
@@ -138,7 +165,11 @@ export async function getNews(): Promise<NewsResponse> {
   const seenLink = new Set<string>();
   const seenTitle = new Set<string>();
   const merged: RawItem[] = [];
-  for (const { f, res } of results) {
+  // The original (score) feeds go first, so when a new feed carries the same story the
+  // original keeps its copy and the escalation score's inputs stay comparable with history.
+  const ordered = [...results].sort((a, b) => Number(!SCORE_FEEDS.has(a.f.name)) - Number(!SCORE_FEEDS.has(b.f.name)));
+  lastAll = ordered.flatMap(({ res }) => res.data ?? []);
+  for (const { f, res } of ordered) {
     const items = f.url.includes('news.google.com') ? (res.data ?? []).slice().sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, SEARCH_FEED_MAX) : res.data ?? [];
     for (const it of items) {
       const nt = normTitle(it.title);
@@ -148,10 +179,11 @@ export async function getNews(): Promise<NewsResponse> {
       merged.push(it);
     }
   }
-  merged.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+  merged.sort((a, b) => Number(a.dateKnown === false) - Number(b.dateKnown === false) || b.publishedAt.localeCompare(a.publishedAt));
   const top = merged.slice(0, 400);
 
-  const trending = computeTrending(top);
+  // Undated items carry the fetch time, so they would always look fresh: leave them out of trending.
+  const trending = computeTrending(top.filter((it) => it.dateKnown !== false));
   const trendByItem = new Map<string, string[]>();
   for (const c of trending) for (const id of c.itemIds) trendByItem.set(id, [...(trendByItem.get(id) ?? []), c.keyword]);
 
