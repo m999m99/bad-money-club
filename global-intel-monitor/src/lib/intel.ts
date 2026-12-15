@@ -183,10 +183,13 @@ const CLAIM = /\b(claims?|claimed|leak site|threat actor says|hackers say|gang s
 const CONFIRM = /\b(confirm(s|ed)?|discloses?|disclosed|notif(y|ies|ied)|statement|acknowledg\w*|admits?|SEC filing|8-K)\b/i;
 
 const AU = /\b(australia\w*|aussie|nsw|victoria|queensland|tasmania|canberra|sydney|melbourne|brisbane|perth|adelaide|hobart|darwin|asx|acsc|asd|oaic|medibank|optus|telstra|qantas|latitude|woolworths|coles|anz|nab|westpac|commonwealth bank|cba|macquarie)\b/i;
+// Australian search feeds also return global stories (e.g. Ryanair), so a story counts as
+// Australian by source alone only when every report came from an Australian source.
+const AU_SOURCE = /\bAU\b|Australia|ACSC/;
 const COUNTRY_WORDS: [RegExp, string][] = [
   [AU, 'Australia'],
   [/\b(united states|u\.s\.|us government|american|fbi|cisa|pentagon|new york|california|texas)\b/i, 'United States'],
-  [/\b(united kingdom|u\.k\.|britain|british|england|scotland|wales|ncsc|london|nhs)\b/i, 'United Kingdom'],
+  [/\b(united kingdom|u\.k\.|uk|britain|british|england|scotland|wales|ncsc|london|nhs)\b/i, 'United Kingdom'],
   [/\b(new zealand|nz|kiwi)\b/i, 'New Zealand'],
   [/\b(canada|canadian)\b/i, 'Canada'],
   [/\b(germany|german)\b/i, 'Germany'],
@@ -235,11 +238,11 @@ const GENERIC = new Set(
     'CISA NCSC CERT-EU ACSC FBI Microsoft Google Apple Week Today Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December ' +
     'Known Exploited Vulnerability Vulnerabilities Catalog Adds Critical Multiple Products Active Exploitation Warning Joint Statement Guidance ' +
     'Aus One Two Three Nothing Why Big Personal Mining Wave Supermarkets Customers Passengers Patients Several Some Another Top Inside Exclusive: Urgent ' +
-    'Cyberattacks Cybersecurity Hacking Outage Outages Scam Scams Was Is Are Were Do Does Did Can Could Should Will Has Have').split(/\s+/),
+    'Cyberattacks Cybersecurity Hacking Outage Outages Scam Scams Was Is Are Were Do Does Did Can Could Should Will Has Have Criminal Criminals Global Australians Americans Britons Regulators Experts Authorities').split(/\s+/),
 );
 // Verbs that end an organisation name in a headline ("GitHub Confirms ..." -> "GitHub").
 const NAME_STOP = new Set(
-  'Confirms Confirmed Says Said Hit Hits Suffers Suffered Reports Reported Discloses Disclosed Warns Warned Targets Targeted Target Pulls Pulled Probes Investigates Hacked Breached Shuts Takes Faces Fined Sued Denies Admits Notifies Urges Launches Restores'.split(' '),
+  'Confirms Confirmed Says Said Hit Hits Suffers Suffered Reports Reported Discloses Disclosed Warns Warned Targets Targeted Target Pulls Pulled Probes Investigates Hacked Breached Shuts Takes Faces Fined Sued Denies Admits Notifies Urges Launches Restores Rescinds Issues Releases Reveals Reports Warns'.split(' '),
 );
 
 const AU_STATE: Record<string, string> = Object.fromEntries(
@@ -364,7 +367,7 @@ function assess(reports: IncidentReport[], prev: Incident | undefined, nowIso: s
   const organisation = [...orgCount.values()].sort((a, b) => b.n - a.n || a.name.length - b.name.length)[0]?.name ?? null;
 
   const leakIso = reports.find((r) => r.kind === 'leaksite')?.title.match(/\(([A-Z]{2})\)$/)?.[1];
-  const country = (leakIso && ISO_NAME[leakIso]) || COUNTRY_WORDS.find(([re]) => re.test(all))?.[1] || (reports.some((r) => /AU|Australia|ACSC/.test(r.source)) ? 'Australia' : null);
+  const country = (leakIso && ISO_NAME[leakIso]) || COUNTRY_WORDS.find(([re]) => re.test(all))?.[1] || (reports.every((r) => AU_SOURCE.test(r.source)) ? 'Australia' : null);
   const sector = SECTORS.find(([re]) => re.test(all))?.[1] ?? null;
   const type = TYPES.find(([re]) => re.test(all))?.[1] ?? 'Cyber incident';
 
@@ -585,7 +588,11 @@ export async function getIntel(input: IntelInput): Promise<IntelResponse> {
   for (const k of Object.keys(st.alerted)) if (!live.has(k)) delete st.alerted[k];
 
   // Published copy: top incidents only, capped reports, drafts for the ones worth writing up.
-  const published = st.incidents.slice(0, 150).map((i) => {
+  // Leak-site claims score low, so they rarely make the top 150; keep the 30 newest as well
+  // so the CLAIMS view isn't empty.
+  const top = st.incidents.slice(0, 150);
+  const extraClaims = st.incidents.slice(150).filter((i) => i.tier === 'CLAIMED').sort((a, b) => b.firstDetectedAt.localeCompare(a.firstDetectedAt)).slice(0, 30);
+  const published = [...top, ...extraClaims].map((i) => {
     const out: Incident = { ...i, reports: i.reports.slice(0, 12) };
     if (i.priority >= 40 && i.tier !== 'UNVERIFIED') out.draft = draftFor(i);
     return out;
