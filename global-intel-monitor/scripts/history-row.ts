@@ -33,6 +33,9 @@ const row = {
   score: d.correlation.score,
   level: d.correlation.level,
   comp: Object.fromEntries(d.correlation.components.map((c) => [c.key, Math.round(c.value)])),
+  // Unscaled measurements, so the score can be re-derived and backtested later.
+  raw: Object.fromEntries(d.correlation.components.map((c) => [c.key, c.raw ?? null])),
+  cal: d.correlation.calibration?.mode ?? 'fixed',
   sig: Object.fromEntries(d.correlation.signals.map((s) => [s.id, { a: s.active ? 1 : 0, c: r(s.confidence, 2) }])),
   // price, % change vs basis, status (L/C/D)
   q: Object.fromEntries(d.markets.quotes.map((q) => [q.key, [r(q.price, 5), r(q.changePct, 3), q.status[0]]])),

@@ -107,6 +107,8 @@ export interface ScoreComponent {
   value: number; // 0-100
   weight: number; // 0-1
   detail: string;
+  /** Underlying measurement before scaling (severity sum, hit count, points, or avg move ratio). */
+  raw?: number;
 }
 
 export interface PatternFactor {
@@ -134,6 +136,8 @@ export interface CorrelationResponse {
   dataQuality: { markets: number; events: number; news: number };
   fetchedAt: string;
   methodology: string;
+  /** 'percentile': each component ranks today against the last 30 days. 'fixed': fallback fixed scales while that history builds up. */
+  calibration?: { mode: 'percentile' | 'fixed'; samples: number; needed: number; windowDays: number };
 }
 
 /* ---------------- Client-side ---------------- */

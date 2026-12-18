@@ -12,7 +12,32 @@ const pctStr = (v: number | null | undefined) => (v == null ? 'n/a' : `${v >= 0 
 const fmt = (v: number, dp = 2) => v.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
 
 export const METHODOLOGY =
-  'Heuristic composite, not a backtested model. Score = 30% incident velocity (Σ severity of 24h events / 400) + 25% Hormuz/Red Sea activity (8 pts per regional maritime event or Gulf/oil headline) + 20% critical cyber (10 pts per sev≥8 cyber event in 7d, 3 per cyber headline in 24h) + 25% Gold/WTI/Brent volatility (|Δ%| ÷ per-asset alert threshold, averaged). Calibrate thresholds against your own history before trading on it.';
+  'Heuristic composite, not a backtested model. Score = 30% incident velocity (Σ severity of 24h events) + 25% Hormuz/Red Sea activity (regional maritime events + Gulf/oil headlines) + 20% critical cyber (10 pts per sev≥8 cyber event in 7d + 3 per cyber headline in 24h) + 25% Gold/WTI/Brent volatility (|Δ%| ÷ per-asset alert threshold, averaged). Each part is scored as the percentile of today\'s value within the monitor\'s own last 30 days (50 = a typical day, 90 = higher than 90% of the month), so the score shows how unusual conditions are, not an absolute level. Levels: LOW <35, GUARDED <50, ELEVATED <65, HIGH <80, SEVERE 80+. Until 24 h of samples exist, fixed scales are used. A month that is itself extreme becomes the new normal; compare with the raw counts shown.';
+
+/* ---------------- Rolling baseline ----------------
+ * The fixed scales (e.g. severity sum / 400) were exceeded every day once GDELT
+ * conflict exports arrived, so three of four components sat at 100 and the score
+ * could not show escalation. Each component is now the percentile of today's raw
+ * value within the last 30 days of the monitor's own samples: 50 = a typical day,
+ * 95 = higher than 95% of the past month. Until enough samples exist, the old fixed
+ * scales are used and the dashboard says it is calibrating.
+ */
+export interface BaselineSample { t: string; r: [number, number, number, number] }
+const BASELINE_DAYS = 30;
+const SAMPLE_EVERY_MS = 30 * 60_000;
+const MIN_SAMPLES = 48; // one full day at 30-minute spacing
+const gb = globalThis as unknown as { __gimBaseline?: BaselineSample[] };
+export function seedScoreBaseline(prev: unknown) {
+  if (Array.isArray(prev)) gb.__gimBaseline = prev.filter((x) => x && typeof x.t === 'string' && Array.isArray(x.r) && x.r.length === 4);
+}
+export const scoreBaseline = (): BaselineSample[] => gb.__gimBaseline ?? [];
+
+/** Mid-rank percentile of v among xs (ties count half), 0-100. */
+function pctRank(xs: number[], v: number): number {
+  let below = 0, equal = 0;
+  for (const x of xs) { if (x < v) below++; else if (x === v) equal++; }
+  return ((below + equal / 2) / xs.length) * 100;
+}
 
 export function computeCorrelation(m: MarketsResponse, ev: EventsResponse, nw: NewsResponse, now = Date.now()): CorrelationResponse {
   const q = (k: Quote['key']) => m.quotes.find((x) => x.key === k);
@@ -62,14 +87,39 @@ export function computeCorrelation(m: MarketsResponse, ev: EventsResponse, nw: N
     .filter((v): v is number => v != null);
   const marketVol = volParts.length ? clamp((volParts.reduce((a, b) => a + b, 0) / volParts.length) * 100) : 0;
 
+  // Raw measurements, before any scaling.
+  const raw: [number, number, number, number] = [
+    sevSum,
+    hormuzHits,
+    critCyber.length * 10 + cyberNews.length * 3,
+    volParts.length ? volParts.reduce((a, b) => a + b, 0) / volParts.length : 0,
+  ];
+  const fixed = [velocity, hormuz, cyber, marketVol];
+  const all = scoreBaseline();
+  const recent = all.filter((x) => now - Date.parse(x.t) <= BASELINE_DAYS * 24 * H);
+  const calibrated = recent.length >= MIN_SAMPLES;
+  const val = (i: number) => Math.round(calibrated ? pctRank(recent.map((x) => x.r[i]), raw[i]) : fixed[i]);
+  const vs = (i: number) => (calibrated ? ` · vs 30d: higher than ${val(i)}%` : '');
+
   const components: ScoreComponent[] = [
-    { key: 'velocity', label: '24h Incident Velocity', value: Math.round(velocity), weight: 0.3, detail: `${ev24.length} events · avg severity ${avgSev.toFixed(1)}` },
-    { key: 'hormuz', label: 'Hormuz / Red Sea Activity', value: Math.round(hormuz), weight: 0.25, detail: `${regionalMaritime.length} regional maritime events + ${gulfHeadlines.length} Gulf/oil headlines` },
-    { key: 'cyber', label: 'Critical Cyber Spike', value: Math.round(cyber), weight: 0.2, detail: `${critCyber.length} sev≥8 cyber events (7d) · ${cyberNews.length} cyber headlines (24h)` },
-    { key: 'marketvol', label: 'Gold / Oil Volatility', value: Math.round(marketVol), weight: 0.25, detail: `XAU ${pctStr(gold?.changePct)} · WTI ${pctStr(wti?.changePct)} · Brent ${pctStr(brent?.changePct)}` },
+    { key: 'velocity', label: '24h Incident Velocity', value: val(0), raw: raw[0], weight: 0.3, detail: `${ev24.length} events · avg severity ${avgSev.toFixed(1)}${vs(0)}` },
+    { key: 'hormuz', label: 'Hormuz / Red Sea Activity', value: val(1), raw: raw[1], weight: 0.25, detail: `${regionalMaritime.length} regional maritime events + ${gulfHeadlines.length} Gulf/oil headlines${vs(1)}` },
+    { key: 'cyber', label: 'Critical Cyber Spike', value: val(2), raw: raw[2], weight: 0.2, detail: `${critCyber.length} sev≥8 cyber events (7d) · ${cyberNews.length} cyber headlines (24h)${vs(2)}` },
+    { key: 'marketvol', label: 'Gold / Oil Volatility', value: val(3), raw: Number(raw[3].toFixed(4)), weight: 0.25, detail: `XAU ${pctStr(gold?.changePct)} · WTI ${pctStr(wti?.changePct)} · Brent ${pctStr(brent?.changePct)}${vs(3)}` },
   ];
   const score = Math.round(components.reduce((s, c) => s + c.value * c.weight, 0));
-  const level: CorrelationResponse['level'] = score < 20 ? 'LOW' : score < 40 ? 'GUARDED' : score < 60 ? 'ELEVATED' : score < 80 ? 'HIGH' : 'SEVERE';
+  // Percentile components average about 50 on a normal day, so the bands sit higher:
+  // SEVERE needs most components in roughly their top fifth at the same time.
+  const level: CorrelationResponse['level'] = calibrated
+    ? score < 35 ? 'LOW' : score < 50 ? 'GUARDED' : score < 65 ? 'ELEVATED' : score < 80 ? 'HIGH' : 'SEVERE'
+    : score < 20 ? 'LOW' : score < 40 ? 'GUARDED' : score < 60 ? 'ELEVATED' : score < 80 ? 'HIGH' : 'SEVERE';
+  const calibration = { mode: calibrated ? ('percentile' as const) : ('fixed' as const), samples: recent.length, needed: MIN_SAMPLES, windowDays: BASELINE_DAYS };
+
+  // Record this measurement (after scoring, so today isn't ranked against itself), thinned to one per 30 min.
+  const last = all[all.length - 1];
+  if (!last || now - Date.parse(last.t) >= SAMPLE_EVERY_MS) {
+    gb.__gimBaseline = [...recent, { t: new Date(now).toISOString(), r: [raw[0], raw[1], raw[2], Number(raw[3].toFixed(4))] }];
+  }
 
   /* ---------------- Patterns ---------------- */
   const signals: PatternSignal[] = [];
@@ -171,6 +221,7 @@ export function computeCorrelation(m: MarketsResponse, ev: EventsResponse, nw: N
     score,
     level,
     components,
+    calibration,
     signals,
     dataQuality: {
       markets: live(m.quotes),

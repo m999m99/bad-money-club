@@ -10,7 +10,7 @@ import { getEvents } from '../src/lib/events';
 import { seedGdelt } from '../src/lib/gdelt';
 import { allFeedItems, getNews } from '../src/lib/news';
 import { getCalendar, seedCalendar } from '../src/lib/calendar';
-import { computeCorrelation } from '../src/lib/correlation';
+import { computeCorrelation, scoreBaseline, seedScoreBaseline } from '../src/lib/correlation';
 import { getIntel, intelState, seedIntel, type Incident } from '../src/lib/intel';
 import type { CalendarResponse, EventsResponse } from '../src/lib/types';
 
@@ -30,7 +30,9 @@ async function main() {
 
   if (statePath && existsSync(statePath)) {
     try {
-      seedIntel(JSON.parse(readFileSync(statePath, 'utf8')));
+      const st = JSON.parse(readFileSync(statePath, 'utf8'));
+      seedIntel(st);
+      seedScoreBaseline(st.scoreBaseline);
     } catch {
       console.warn('Unreadable intel state; incident memory starts fresh.');
     }
@@ -43,7 +45,7 @@ async function main() {
   const intel = await getIntel({ news: allFeedItems(), newsSources: news.sources });
   const snapshot = { generatedAt: new Date().toISOString(), markets, events, news, correlation, calendar, intel: { ...intel, pipeline: { ...intel.pipeline, fetchMs } } };
   writeFileSync(out, JSON.stringify(snapshot));
-  if (statePath) writeFileSync(statePath, JSON.stringify(intelState()));
+  if (statePath) writeFileSync(statePath, JSON.stringify({ ...intelState(), scoreBaseline: scoreBaseline() }));
   await sendAlerts(intel.incidents.filter((i) => i.alert));
 
   const line = (n: string, s: { status: string; count?: number; error?: string }) => `${n}: ${s.status}${s.count != null ? ` (${s.count})` : ''}${s.error ? ` — ${s.error}` : ''}`;
@@ -53,7 +55,8 @@ async function main() {
   console.log(line(`calendar ${calendar.source.name}`, calendar.source));
   for (const h of intel.health) console.log(`intel source ${h.name}: uptime ${h.uptimePct ?? '—'}% · median lag ${h.medianLagMin ?? '—'}m`);
   console.log(`intel: ${intel.incidents.length} incidents, ${intel.pipeline.newReports} new reports, ${intel.pipeline.alerts} alerts; fetch ${fetchMs}ms, intel ${intel.pipeline.collectMs}ms`);
-  console.log(`score ${correlation.score} ${correlation.level}; ${events.events.length} events, ${news.items.length} headlines`);
+  const cal = correlation.calibration;
+  console.log(`score ${correlation.score} ${correlation.level} (${cal?.mode}, ${cal?.samples}/${cal?.needed} baseline samples); raw ${correlation.components.map((c) => `${c.key}=${c.raw}`).join(' ')}; ${events.events.length} events, ${news.items.length} headlines`);
 }
 
 /**
