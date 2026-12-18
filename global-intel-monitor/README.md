@@ -63,6 +63,7 @@ The collector keeps a small state file (`state.json` on `monitor-data`) so it kn
 - **Feed dates with European or Australian zone names** (CET, CEST, AEDT...) are converted; JavaScript can't read them natively. An item with no readable date shows the fetch time, is listed after dated items, and is left out of trending and latency stats.
 - **The AI & INFRA map layer is thin at weekends.** Map pins cover the last 24 h, and infrastructure trade press publishes mostly on weekdays. Stories from cyber feeds that mention only an outage (no attack) go on this layer, not the cyber layer.
 - New feeds feed the incident engine and the map, but **the escalation score still uses only the original five feeds** so its history stays comparable.
+- **The escalation score is relative, not absolute.** Each of its four parts is the percentile of today's raw value within the monitor's own last 30 days (50 = a typical day). The original fixed scales were exceeded every day once GDELT conflict exports were added, which pinned the score at SEVERE. Until 24 h of samples exist after a fresh start, the fixed scales are used and the panel says "Calibrating". A month that is itself extreme becomes the new normal, so check the raw counts shown under each part. Raw values are logged in the history (`raw`) for backtesting.
 - **The escalation score and pattern thresholds are heuristics and have not been backtested.** The weights are documented in `src/lib/correlation.ts`. Historical precedents are approximate context, not forecasts.
 
 ## Layout
