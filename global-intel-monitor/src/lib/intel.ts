@@ -201,6 +201,16 @@ const COUNTRY_WORDS: [RegExp, string][] = [
   [/\b(russia|russian)\b/i, 'Russia'],
   [/\b(china|chinese)\b/i, 'China'],
   [/\b(israel|israeli)\b/i, 'Israel'],
+  [/\b(czech\w*)\b/i, 'Czech Republic'],
+  [/\b(netherlands|dutch)\b/i, 'Netherlands'],
+  [/\b(switzerland|swiss)\b/i, 'Switzerland'],
+  [/\b(spain|spanish)\b/i, 'Spain'],
+  [/\b(italy|italian)\b/i, 'Italy'],
+  [/\b(poland|polish)\b/i, 'Poland'],
+  [/\b(ireland|irish)\b/i, 'Ireland'],
+  [/\b(taiwan\w*)\b/i, 'Taiwan'],
+  [/\b(south korea\w*|korean)\b/i, 'South Korea'],
+  [/\b(brazil\w*)\b/i, 'Brazil'],
   [/\b(iran|iranian)\b/i, 'Iran'],
   [/\b(european union|eu|europe)\b/i, 'European Union'],
 ];
@@ -238,7 +248,9 @@ const GENERIC = new Set(
     'CISA NCSC CERT-EU ACSC FBI Microsoft Google Apple Week Today Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December ' +
     'Known Exploited Vulnerability Vulnerabilities Catalog Adds Critical Multiple Products Active Exploitation Warning Joint Statement Guidance ' +
     'Aus One Two Three Nothing Why Big Personal Mining Wave Supermarkets Customers Passengers Patients Several Some Another Top Inside Exclusive: Urgent ' +
-    'Cyberattacks Cybersecurity Hacking Outage Outages Scam Scams Was Is Are Were Do Does Did Can Could Should Will Has Have Criminal Criminals Global Australians Americans Britons Regulators Experts Authorities').split(/\s+/),
+    'Cyberattacks Cybersecurity Hacking Outage Outages Scam Scams Was Is Are Were Do Does Did Can Could Should Will Has Have Criminal Criminals Global Australians Americans Britons Regulators Experts Authorities ' +
+    'City Town County Links Threat Threats PM Premier Minister Albanese Conversations Interview Podcast Opinion Analysis Explainer ' +
+    'Czech Czechia German Dutch Swiss Spanish Italian Polish Irish Israeli Taiwanese Korean Brazilian Canadian Indian Japanese European').split(/\s+/),
 );
 // Verbs that end an organisation name in a headline ("GitHub Confirms ..." -> "GitHub").
 const NAME_STOP = new Set(
@@ -254,9 +266,23 @@ const AU_STATE: Record<string, string> = Object.fromEntries(
 const ORG_ALIAS: Record<string, string> = { commbank: 'Commonwealth Bank', cba: 'Commonwealth Bank', nab: 'National Australia Bank', anz: 'ANZ', 'westpac group': 'Westpac' };
 
 /** Best-effort organisation name: the leading run of capitalised words that isn't generic. */
+// Names the capitalised-word heuristic gets wrong ("Australia" is a generic word, so
+// "National Australia Bank" would come out as "National").
+const KNOWN_ORGS: [RegExp, string][] = [
+  [/\bnational australia bank\b/i, 'National Australia Bank'],
+  [/\bregional australia bank\b/i, 'Regional Australia Bank'],
+  [/\bbank of queensland\b/i, 'Bank of Queensland'],
+  [/\b(commonwealth bank|commbank)\b/i, 'Commonwealth Bank'],
+  [/\borigin energy\b|\b1bill\b|\benergy giant origin\b/i, 'Origin Energy'],
+  [/\baustralia post\b/i, 'Australia Post'],
+  [/\baustralian (taxation office|tax office)\b/i, 'Australian Taxation Office'],
+];
+
 export function extractOrg(title: string): string | null {
   const m = title.match(/claims attack on (.+?)(?: \([A-Z]{2}\))?$/);
   if (m) return m[1].trim();
+  const known = KNOWN_ORGS.find(([re]) => re.test(title));
+  if (known) return known[1];
   const words = title.replace(/[‘“”"]/g, '').split(/\s+/);
   let best: string[] = [];
   let cur: string[] = [];
@@ -271,8 +297,8 @@ export function extractOrg(title: string): string | null {
       flush();
       continue;
     }
-    // Bare figures ("8.5M", "2024") are never an organisation.
-    if (w && /^[\p{Lu}0-9]/u.test(w) && !GENERIC.has(w) && w.length > 1 && !/^\d[\d.,]*[kmbKMB]?$/.test(w)) cur.push(w);
+    // Bare figures ("8.5M") and descriptive compounds ("AI-powered", "Russia-linked") are never an organisation.
+    if (w && /^[\p{Lu}0-9]/u.test(w) && !GENERIC.has(w) && w.length > 1 && !/^\d[\d.,]*[kmbKMB]?$/.test(w) && !/-(powered|linked|backed|based|led|related|driven|style)$/i.test(w)) cur.push(w);
     else flush();
     if (/[,:;?!]$/.test(raw)) flush();
   }
@@ -367,7 +393,14 @@ function assess(reports: IncidentReport[], prev: Incident | undefined, nowIso: s
   const organisation = [...orgCount.values()].sort((a, b) => b.n - a.n || a.name.length - b.name.length)[0]?.name ?? null;
 
   const leakIso = reports.find((r) => r.kind === 'leaksite')?.title.match(/\(([A-Z]{2})\)$/)?.[1];
-  const country = (leakIso && ISO_NAME[leakIso]) || COUNTRY_WORDS.find(([re]) => re.test(all))?.[1] || (reports.every((r) => AU_SOURCE.test(r.source)) ? 'Australia' : null);
+  // Search-feed (aggregator) copies are often round-ups ("Cyberattacks hit Czech, UK, Australia"),
+  // so when an outlet that reported the story itself exists, its wording decides the country.
+  const primary = reports.filter((r) => r.kind !== 'aggregator');
+  const placeText = primary.length ? primary.map((r) => `${r.title} ${r.summary}`).join(' \n ') : all;
+  const country =
+    (leakIso && ISO_NAME[leakIso]) ||
+    COUNTRY_WORDS.find(([re]) => re.test(placeText))?.[1] ||
+    (reports.every((r) => AU_SOURCE.test(r.source)) ? 'Australia' : null);
   const sector = SECTORS.find(([re]) => re.test(all))?.[1] ?? null;
   const type = TYPES.find(([re]) => re.test(all))?.[1] ?? 'Cyber incident';
 
@@ -581,7 +614,9 @@ export async function getIntel(input: IntelInput): Promise<IntelResponse> {
   }
 
   incidents.sort((a, b) => b.priority - a.priority || b.updatedAt.localeCompare(a.updatedAt));
-  st.incidents = incidents.slice(0, 300);
+  // Keep the top 300 plus the 60 newest claims: claims score low and were evicted before they could be shown.
+  const keepClaims = incidents.slice(300).filter((i) => i.tier === 'CLAIMED').sort((a, b) => b.firstDetectedAt.localeCompare(a.firstDetectedAt)).slice(0, 60);
+  st.incidents = [...incidents.slice(0, 300), ...keepClaims];
   // Prune detection memory and alert ledger to the retention window.
   for (const [k, v] of Object.entries(st.seen)) if (Date.parse(v) < cutoff) delete st.seen[k];
   const live = new Set(st.incidents.map((i) => i.id));
