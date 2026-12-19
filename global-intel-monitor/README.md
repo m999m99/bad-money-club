@@ -46,6 +46,20 @@ The collector keeps a small state file (`state.json` on `monitor-data`) so it kn
 
 **Phone alerts (optional, free):** install the ntfy app (ntfy.sh), subscribe to a long random topic name (treat it like a password: anyone who knows it can read the alerts), then add a repository secret `NTFY_TOPIC` with that name (Settings → Secrets and variables → Actions). Without the secret, no alerts are sent and everything else works.
 
+## Mobile app
+
+`monitor/app/` is a phone-first version of the static dashboard, published at
+https://m999m99.github.io/snypra-trading-dictionary/monitor/app/. It reads the same
+`data.json` and adds no data sources or dependencies (MapLibre and `world.json` are
+shared with `monitor/`).
+
+- Tabs: Overview (score, markets, next release, top incidents, health), Map, Cyber, News, Calendar.
+- Bottom sheets for incident, map-pin, market and source details; the Back button closes them.
+- "NEW" marks cyber incidents first detected since the previous visit (stored in the browser only).
+- Installable: `manifest.webmanifest` + icons. `sw.js` is network-first and only falls back to
+  the cached app shell and last data snapshot when offline.
+- The desktop page shows an "Open the mobile app" link on screens under 720px.
+
 ## Accuracy caveats
 
 - **"24h change"** for futures and DXY is measured against the prior session close (Yahoo `chartPreviousClose`). For BTC from CoinGecko it is a rolling 24h change. Each ticker's tooltip states its basis.
