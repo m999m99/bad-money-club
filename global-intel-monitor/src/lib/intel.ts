@@ -551,9 +551,11 @@ export async function getIntel(input: IntelInput): Promise<IntelResponse> {
       }
     }
   }
+  // Uptime for every wire source, general news included: general feeds can still
+  // carry cyber reports (and get a lag figure), so their uptime must be known too.
   for (const s of input.newsSources) {
-    const kind = input.news.find((n) => n.source === s.name)?.kind ?? 'general';
-    if (kind !== 'general') pushHealth(s.name, kind, s.status !== 'DOWN');
+    const kind = input.news.find((n) => n.source === s.name)?.kind ?? st.health[s.name]?.kind ?? 'general';
+    pushHealth(s.name, kind, s.status !== 'DOWN');
   }
   pushHealth('ransomware.live', 'leaksite', claims.status !== 'DOWN');
   pushHealth('Have I Been Pwned', 'breachdb', hibp.status !== 'DOWN');
