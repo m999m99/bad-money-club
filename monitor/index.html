@@ -169,7 +169,8 @@ textarea{width:100%;min-height:220px;background:transparent;border:0;resize:vert
 .maplibregl-ctrl-group button .maplibregl-ctrl-icon{filter:invert(.85)}
 .maplibregl-ctrl-attrib{background:#060911b3!important;color:var(--muted)!important}
 @media (max-width:1100px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}.side{grid-row:auto;grid-column:auto;overflow:visible}.news{flex:none;height:560px}.dock{grid-column:auto}.mapwrap{min-height:460px}.sigs{grid-template-columns:minmax(0,1fr)}.pe,.rb{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:720px){.board{grid-template-columns:minmax(0,1fr)}.health,.clock span,.brand .sub{display:none!important}h1{font-size:12px;letter-spacing:.12em}.top .btn{padding:6px 8px;font-size:10px}.ingest{max-width:calc(100% - 20px);bottom:auto;top:10px;left:auto;right:10px;display:none}.legend{display:none}}
+.mlink{display:none}
+@media (max-width:720px){.mlink{display:block;padding:12px 16px;text-align:center;font:600 14px Inter,system-ui,sans-serif;color:var(--bg);background:var(--cyan);text-decoration:none}.board{grid-template-columns:minmax(0,1fr)}.health,.clock span,.brand .sub{display:none!important}h1{font-size:12px;letter-spacing:.12em}.top .btn{padding:6px 8px;font-size:10px}.ingest{max-width:calc(100% - 20px);bottom:auto;top:10px;left:auto;right:10px;display:none}.legend{display:none}}
 /* LIGHT THEME: same layout, paper background, accents darkened for contrast on white */
 :root[data-theme=light]{--bg:#F1F5F9;--card:#FFFFFF;--card2:#F8FAFC;--edge:#D5DDE8;--cyan:#0E7490;--red:#BE123C;--amber:#B45309;--green:#047857;--violet:#6D28D9;--muted:#5B6B80;--ink:#0F172A}
 [data-theme=light] .bar{background:#F1F5F9f2}
@@ -198,6 +199,7 @@ textarea{width:100%;min-height:220px;background:transparent;border:0;resize:vert
 </head>
 <body>
 <div class="stale" id="stale"></div>
+<a class="mlink" href="app/">📱 On a phone? Open the mobile app →</a>
 <header class="top">
   <div class="brand"><div class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00F0FF" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/></svg><i></i></div>
     <div><h1>GLOBAL INTEL MONITOR</h1><div class="sub">CYBER · MARITIME · MACRO PATTERN OPS</div></div></div>
