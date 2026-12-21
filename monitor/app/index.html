@@ -299,7 +299,7 @@ function drawHome(){const el=$('#s-home');const c=D?.correlation;
  h+=`<div class="card"><div class="ch"><h2>Map · last 24h</h2><a href="#map">Open map ›</a></div><div class="mk">${Object.entries(CAT).map(([k,v])=>`<a href="#map" data-mc="${k}" class="q" style="text-decoration:none;color:inherit"><div class="l"><span style="color:${v.c}">● ${v.l}</span></div><div class="p">${cnt[k]||0}</div></a>`).join('')}</div></div>`;
  h+=healthCard();
  h+=`<div class="card install" id="install"><div class="ch"><h2>Install the app</h2></div><p style="margin:0;font-size:14px" id="installtxt"></p><button class="btn pri w" id="installbtn" hidden>Add to home screen</button></div>
- <p class="note" style="text-align:center">Same live data as the <a href="../">desktop dashboard</a>. Updates every ~5 min. Not financial advice.<br><a href="../../verified/">✓ Checked daily</a> · <a href="../../">The Bad Money Club</a></p>`;
+ <p class="note" style="text-align:center">Same live data as the <a href="../">desktop dashboard</a>. Updates every ~5 min. Not financial advice.</p>`;
  el.innerHTML=h;tickCal();drawInstall()}
 function healthCard(){const srcs=[...(D.events?.sources||[]),...(D.news?.sources||[])];const cal=D.calendar?.source;if(cal)srcs.push(cal);
  const Q=D.markets?.quotes||[];const down=srcs.filter(s=>s.status==='DOWN'),cached=srcs.filter(s=>s.status==='CACHED');const qOk=Q.filter(x=>x.status==='LIVE').length;

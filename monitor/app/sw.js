@@ -1,7 +1,7 @@
 // Service worker for the Intel Monitor app.
 // Network first for everything, so updates show straight away; the cache is
 // only a fallback when the phone is offline (last app shell + last data snapshot).
-const CACHE = 'gim-app-v3';
+const CACHE = 'gim-app-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png',
   '../vendor/maplibre-gl-5.24.1/maplibre-gl.js', '../vendor/maplibre-gl-5.24.1/maplibre-gl.css', '../world.json'];
 const DATA_HOST = 'raw.githubusercontent.com';

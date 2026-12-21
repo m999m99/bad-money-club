@@ -1,5 +1,5 @@
 # Daily safety & link check for the public site and the Gumroad storefront.
-# Results go to the `site-check` branch (status.json) and are shown on /verified/.
+# Results print in the run log and are saved to the `site-check` branch (status.json).
 name: Daily site check
 
 on:

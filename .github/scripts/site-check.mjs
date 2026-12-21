@@ -1,5 +1,5 @@
 // Daily safety & link check for the public site. No dependencies (Node 20+).
-// Writes status.json (latest result + 30-day history) to the directory given as argv[2].
+// Writes status.json (latest result + history) to the directory given as argv[2]; results also print in the run log.
 // Every check is a real request made at run time; nothing is assumed.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,10 +12,9 @@ const PRODUCTS = [
   { name: 'Complete kit (Gumroad)', url: `https://${STORE_HOST}/l/hrwsur`, expect: 'Survival Kit' },
 ];
 const PAGES = [
-  { name: 'Home page', url: SITE, expect: 'The Bad Money Club' },
+  { name: 'Main address (forwards to dashboard)', url: SITE, expect: "location.replace('monitor/'" },
   { name: 'Desktop dashboard', url: SITE + 'monitor/', expect: 'GLOBAL INTEL MONITOR' },
   { name: 'Mobile app', url: SITE + 'monitor/app/', expect: 'Intel Monitor' },
-  { name: 'Verified page', url: SITE + 'verified/', expect: 'Daily Safety' },
 ];
 // Hosts the site is allowed to link to or load from. Anything else fails the check.
 const ALLOWED = new Set([STORE_HOST, 'public-files.gumroad.com', 'fonts.googleapis.com', 'fonts.gstatic.com',
