@@ -32,8 +32,12 @@ jobs:
         run: |
           mkdir -p out
           git fetch --depth 1 origin site-check:site-check 2>/dev/null && git show site-check:status.json > out/status.json 2>/dev/null || true
+      - name: Give GitHub Pages time to deploy after a code change
+        if: github.event_name == 'push'
+        run: sleep 150
       - name: Run checks
         env:
+          EVENT: ${{ github.event_name }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node .github/scripts/site-check.mjs out
       - name: Publish results

@@ -40,7 +40,7 @@ for (const p of [...PAGES, ...PRODUCTS]) {
     const ok = r.ok && final.protocol === 'https:' && okHost && body.includes(p.expect);
     add(group, p.name, ok, ok ? `HTTPS ${r.status} · official address · ${ms} ms`
       : `status ${r.status}, landed on ${final.hostname}${body.includes(p.expect) ? '' : ', expected content missing'}`);
-    if (group === 'Site') {
+    if (group === 'Site' && r.ok) {
       const urls = [...body.matchAll(/(?:src|href|action)\s*=\s*"(https?:\/\/[^"]+)"/gi)].map((m) => m[1].replace(/&amp;/g, '&'));
       const bad = urls.filter((u) => { try { return !ALLOWED.has(new URL(u).hostname); } catch { return true; } });
       const banned = urls.filter((u) => BANNED.some((b) => b.test(u)));
@@ -82,7 +82,9 @@ const passed = checks.filter((c) => c.ok).length;
 const status = {
   checkedAt: now, passed, total: checks.length, allPassed: passed === checks.length,
   runUrl: process.env.RUN_URL || null, checks,
-  history: [{ checkedAt: now, passed, total: checks.length }, ...(prev.history || [])].slice(0, 60),
+  // Only the scheduled daily run (and manual runs) go into the public history;
+  // runs triggered by editing the checker itself are test runs.
+  history: (process.env.EVENT === 'push' ? (prev.history || []) : [{ checkedAt: now, passed, total: checks.length }, ...(prev.history || [])]).slice(0, 60),
 };
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(file, JSON.stringify(status, null, 2));
