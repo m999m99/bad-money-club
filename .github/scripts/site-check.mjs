@@ -90,3 +90,6 @@ fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(file, JSON.stringify(status, null, 2));
 for (const c of checks) console.log(`${c.ok ? 'PASS' : 'FAIL'}  [${c.group}] ${c.name}: ${c.detail}`);
 console.log(`${passed}/${checks.length} passed`);
+// A failed daily run marks the workflow red, so GitHub emails the repo owner.
+// Test runs (push) only report, because the live site can lag behind the change.
+if (passed < checks.length && process.env.EVENT !== 'push') process.exitCode = 1;

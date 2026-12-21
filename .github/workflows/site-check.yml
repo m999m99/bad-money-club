@@ -41,6 +41,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node .github/scripts/site-check.mjs out
       - name: Publish results
+        if: always()
         shell: bash
         run: |
           cd out
