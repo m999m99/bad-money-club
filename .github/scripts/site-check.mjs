@@ -84,7 +84,8 @@ const status = {
   runUrl: process.env.RUN_URL || null, checks,
   // Only the scheduled daily run (and manual runs) go into the public history;
   // runs triggered by editing the checker itself are test runs.
-  history: (process.env.EVENT === 'push' ? (prev.history || []) : [{ checkedAt: now, passed, total: checks.length }, ...(prev.history || [])]).slice(0, 60),
+  history: [{ checkedAt: now, passed, total: checks.length, event: process.env.EVENT || 'manual' }, ...(prev.history || [])]
+    .filter((h) => h.event === 'schedule' || h.event === 'workflow_dispatch').slice(0, 60),
 };
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(file, JSON.stringify(status, null, 2));
