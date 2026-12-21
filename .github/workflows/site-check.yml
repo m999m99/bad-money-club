@@ -1,0 +1,48 @@
+# Daily safety & link check for the public site and the Gumroad storefront.
+# Results go to the `site-check` branch (status.json) and are shown on /verified/.
+name: Daily site check
+
+on:
+  schedule:
+    - cron: '17 21 * * *'   # 21:17 UTC daily (about 8:17 am in eastern Australia, summer time)
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/site-check.yml'
+      - '.github/scripts/site-check.mjs'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: site-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Fetch previous results
+        shell: bash
+        run: |
+          mkdir -p out
+          git fetch --depth 1 origin site-check:site-check 2>/dev/null && git show site-check:status.json > out/status.json 2>/dev/null || true
+      - name: Run checks
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node .github/scripts/site-check.mjs out
+      - name: Publish results
+        shell: bash
+        run: |
+          cd out
+          git init -q -b site-check
+          git config user.name "site-check-bot"
+          git config user.email "site-check-bot@users.noreply.github.com"
+          git add status.json
+          git commit -q -m "Site check $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" site-check

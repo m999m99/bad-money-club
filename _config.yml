@@ -1,0 +1,6 @@
+# GitHub Pages: publish only the public site. Source code and internal notes stay
+# in the repository but are not served as web pages.
+exclude:
+  - global-intel-monitor
+  - marketing
+  - .github
