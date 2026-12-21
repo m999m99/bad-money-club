@@ -4,8 +4,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const SITE = 'https://m999m99.github.io/snypra-trading-dictionary/';
-const DATA = 'https://raw.githubusercontent.com/m999m99/snypra-trading-dictionary/monitor-data/data.json';
+// Repo name comes from the workflow, so the check keeps working if the repository is renamed.
+const REPO = (process.env.GITHUB_REPOSITORY || 'm999m99/bad-money-club').split('/')[1];
+const SITE = `https://m999m99.github.io/${REPO}/`;
+const DATA = `https://raw.githubusercontent.com/m999m99/${REPO}/monitor-data/data.json`;
 const STORE_HOST = 'thebadmoneyclub.gumroad.com';
 const PRODUCTS = [
   { name: 'Free checklist (Gumroad)', url: `https://${STORE_HOST}/l/hleecq`, expect: '72-Hour Blackout' },

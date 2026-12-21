@@ -49,7 +49,7 @@ The collector keeps a small state file (`state.json` on `monitor-data`) so it kn
 ## Mobile app
 
 `monitor/app/` is a phone-first version of the static dashboard, published at
-https://m999m99.github.io/snypra-trading-dictionary/monitor/app/. It reads the same
+https://m999m99.github.io/bad-money-club/monitor/app/. It reads the same
 `data.json` and adds no data sources or dependencies (MapLibre and `world.json` are
 shared with `monitor/`).
 
