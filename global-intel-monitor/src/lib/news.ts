@@ -80,6 +80,12 @@ export function parseFeedDate(s?: string | null): Date | null {
   return isNaN(d.getTime()) ? null : d;
 }
 
+// Feeds list upcoming webinars under the event's date, weeks ahead. Those would sort above
+// every real story and read "0s ago", so items dated over a day ahead are dropped. Smaller
+// offsets are usually a feed writing the wrong time zone: keep the story, distrust its date.
+export const FUTURE_DROP_MS = 24 * 3600_000;
+const FUTURE_SKEW_MS = 10 * 60_000;
+
 const parser = new Parser({
   timeout: 10_000,
   headers: { 'User-Agent': UA, Accept: 'application/rss+xml, application/xml, text/xml, */*' },
@@ -98,7 +104,9 @@ async function loadFeed(name: string, url: string, kind: SourceKind): Promise<Ra
     const link = (it.link ?? it.guid ?? '').trim();
     if (!title || !link) continue;
     const d = parseFeedDate(it.isoDate ?? it.pubDate);
-    const dateKnown = !!d && !isNaN(d.getTime());
+    const ahead = d ? d.getTime() - Date.now() : 0;
+    if (ahead > FUTURE_DROP_MS) continue;
+    const dateKnown = !!d && ahead <= FUTURE_SKEW_MS;
     // Fall back to fetch time only for display; dateKnown=false keeps it out of latency stats.
     const publishedAt = dateKnown ? d!.toISOString() : new Date().toISOString();
     // Google News summaries are only the title and publisher again, so skip them.

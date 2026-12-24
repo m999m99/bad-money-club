@@ -16,7 +16,7 @@ interface AssetDef {
 }
 
 export const ASSETS: AssetDef[] = [
-  { key: 'XAU', label: 'GOLD', symbol: 'XAU/USD · GC=F', unit: '$', yahoo: 'GC=F', dp: 2, volThresholdPct: 1.5 },
+  { key: 'XAU', label: 'GOLD FUT', symbol: 'COMEX · GC=F', unit: '$', yahoo: 'GC=F', dp: 2, volThresholdPct: 1.5 },
   { key: 'BTC', label: 'BITCOIN', symbol: 'BTC/USD', unit: '$', yahoo: 'BTC-USD', dp: 0, volThresholdPct: 4 },
   { key: 'WTI', label: 'CRUDE WTI', symbol: 'CL=F', unit: '$', yahoo: 'CL=F', dp: 2, volThresholdPct: 3 },
   { key: 'BRENT', label: 'CRUDE BRENT', symbol: 'BZ=F', unit: '$', yahoo: 'BZ=F', dp: 2, volThresholdPct: 3 },
