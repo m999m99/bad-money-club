@@ -67,6 +67,9 @@ try {
   const d = JSON.parse(body);
   const age = (Date.now() - Date.parse(d.generatedAt)) / 60000;
   add('Data', 'Live data feed', r.ok && age < 45, `updated ${Math.round(age)} min ago`);
+  // An item dated in the future sits above every real story until that date arrives.
+  const future = (d.news?.items || []).filter((n) => Date.parse(n.publishedAt) > Date.parse(d.generatedAt) + 15 * 60000);
+  add('Data', 'News: no future-dated items', !future.length, future.length ? `${future.length} found, e.g. ${future[0].source}: ${future[0].title.slice(0, 80)}` : 'none found');
   add('Security', 'Live data: no exposed keys', !SECRET.test(body), SECRET.test(body) ? 'key-like text found' : 'none found');
 } catch (e) {
   add('Data', 'Live data feed', false, `could not load (${e.message})`);

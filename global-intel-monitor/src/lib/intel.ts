@@ -15,6 +15,8 @@
  */
 import { cached, fetchJson } from './cache';
 import { stableId } from './classify';
+import { geocodeText } from './geo';
+import { FUTURE_DROP_MS } from './news';
 import type { NewsItem, SourceKind } from './types';
 
 /* ---------------- Types ---------------- */
@@ -224,10 +226,46 @@ const SECTORS: [RegExp, string][] = [
   [/\b(telecom\w*|telco|carrier|mobile network|broadband|isp|optus|telstra|vodafone)\b/i, 'Telecommunications'],
   [/\b(hospital\w*|health\w*|medical|clinic|pharma\w*|patient\w*|medibank)\b/i, 'Healthcare'],
   [/\b(cloud|saas|aws|azure|microsoft 365|google cloud|data ?cent(er|re))\b/i, 'Cloud & IT'],
-  [/\b(airline|airport|port|shipping|rail|logistics|transport)\b/i, 'Transport'],
+  [/\b(airlines?|airports?|port|shipping|rail|logistics|transport)\b/i, 'Transport'],
   [/\b(university|school|education|college)\b/i, 'Education'],
-  [/\b(retail\w*|supermarket|store\w*|e-?commerce)\b/i, 'Retail'],
+  [/\b(retail\w*|supermarkets?|stores?|e-?commerce)\b/i, 'Retail'],
 ];
+// Well-known names whose sector the wording around them tends to get wrong.
+const ORG_SECTORS: [RegExp, string][] = [
+  [/^(woolworths|coles|aldi|kmart|bunnings|target|big w|guitar center)\b/i, 'Retail'],
+  [/^(usps|australia post|royal mail|ryanair|jet2|qantas|virgin australia)\b/i, 'Transport'],
+  [/^(origin energy|agl|energyaustralia)\b/i, 'Energy & utilities'],
+  [/^(quest diagnostics|medibank)\b/i, 'Healthcare'],
+  [/^(optus|telstra|vodafone)\b/i, 'Telecommunications'],
+];
+// Phrases that say what was stolen or which supplier was hit, not what the victim does:
+// "payment card data", "financial information", "at payment provider".
+const SECTOR_NOISE =
+  /\b(payment|bank(ing)?|financial|(health )?insurance|credit) (cards?|data|info(rmation)?|details|records|accounts?( numbers?)?)\b|\b(at|via|through|by) (its |an? |the )?(third-party )?payment(s)?( service| services)? (provider|processor)\b/gi;
+
+/**
+ * Sector of the victim. The organisation's own name decides if it can; otherwise each
+ * report's headline votes once per sector, and summaries only count when no headline helps.
+ * (Matching all text at once let one stray "payment" or "bank" tag any story as Finance.)
+ */
+export function sectorOf(organisation: string | null, reports: Pick<IncidentReport, 'title' | 'summary'>[]): string | null {
+  if (organisation) {
+    const own = [...ORG_SECTORS, ...SECTORS].find(([re]) => re.test(organisation));
+    if (own) return own[1];
+  }
+  const vote = (texts: string[]) => {
+    const clean = texts.map((t) => t.replace(SECTOR_NOISE, ' '));
+    let best: string | null = null;
+    let top = 0;
+    for (const [re, name] of SECTORS) {
+      const n = clean.filter((t) => re.test(t)).length;
+      if (n > top) [best, top] = [name, n];
+    }
+    return best;
+  };
+  return vote(reports.map((r) => r.title)) ?? vote(reports.map((r) => r.summary));
+}
+
 const CRITICAL_SECTORS = new Set(['Finance', 'Defence', 'Government', 'Energy & utilities', 'Telecommunications', 'Healthcare']);
 
 const TYPES: [RegExp, string][] = [
@@ -362,6 +400,12 @@ function reportsFromNews(items: NewsItem[], now: string): IncidentReport[] {
 
 const reportKey = (r: Pick<IncidentReport, 'source' | 'link'>) => stableId(r.source, r.link);
 
+/** Country named in a headline, from the full country table (hotspots such as "Red Sea" don't count). */
+const countryIn = (text: string) => {
+  const p = geocodeText(text);
+  return p?.precision === 'country' ? p.name : null;
+};
+
 /** Cluster key evidence for one report. */
 function sig(r: IncidentReport) {
   const org = extractOrg(r.title);
@@ -400,8 +444,10 @@ function assess(reports: IncidentReport[], prev: Incident | undefined, nowIso: s
   const country =
     (leakIso && ISO_NAME[leakIso]) ||
     COUNTRY_WORDS.find(([re]) => re.test(placeText))?.[1] ||
+    // Countries missing from the list above (Portugal...), before assuming an Australian feed means Australia.
+    countryIn(titles) ||
     (reports.every((r) => AU_SOURCE.test(r.source)) ? 'Australia' : null);
-  const sector = SECTORS.find(([re]) => re.test(all))?.[1] ?? null;
+  const sector = sectorOf(organisation, reports);
   const type = TYPES.find(([re]) => re.test(all))?.[1] ?? 'Cyber incident';
 
   // Verification tier: how the incident is sourced.
@@ -566,7 +612,9 @@ export async function getIntel(input: IntelInput): Promise<IntelResponse> {
   const pool = new Map<string, IncidentReport>();
   for (const inc of st.incidents) for (const r of inc.reports) pool.set(reportKey(r), r);
   for (const r of reports) pool.set(reportKey(r), { ...(pool.get(reportKey(r)) ?? {}), ...r, detectedAt: pool.get(reportKey(r))?.detectedAt ?? r.detectedAt });
-  reports = [...pool.values()].filter((r) => Date.parse(r.publishedAt) >= cutoff);
+  // The upper bound clears future-dated event listings already held in memory.
+  const latest = Date.parse(nowIso) + FUTURE_DROP_MS;
+  reports = [...pool.values()].filter((r) => Date.parse(r.publishedAt) >= cutoff && Date.parse(r.publishedAt) <= latest);
 
   // Union-find clustering.
   const parent = reports.map((_, i) => i);
@@ -589,16 +637,27 @@ export async function getIntel(input: IntelInput): Promise<IntelResponse> {
   const prevOfReport = new Map<string, string>();
   for (const inc of st.incidents) for (const r of inc.reports) prevOfReport.set(reportKey(r), inc.id);
 
-  const incidents: Incident[] = [];
-  let alerts = 0;
-  for (const rs of groups.values()) {
+  // When a group splits, only the piece holding most of the old reports keeps the ID. Sharing it
+  // opened the wrong incident on the page and hid the other piece from alerts.
+  const voted = [...groups.values()].map((rs) => {
     const votes = new Map<string, number>();
     for (const r of rs) {
       const id = prevOfReport.get(reportKey(r));
       if (id) votes.set(id, (votes.get(id) ?? 0) + 1);
     }
-    const prevId = [...votes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-    const base = assess(rs, prevId ? prevById.get(prevId) : undefined, nowIso);
+    const [prevId, n] = [...votes.entries()].sort((a, b) => b[1] - a[1])[0] ?? [undefined, 0];
+    return { rs, prevId, n };
+  });
+  voted.sort((a, b) => b.n - a.n);
+
+  const incidents: Incident[] = [];
+  const usedIds = new Set<string>();
+  let alerts = 0;
+  for (const { rs, prevId } of voted) {
+    const base = assess(rs, prevId && !usedIds.has(prevId) ? prevById.get(prevId) : undefined, nowIso);
+    // A split-off piece can hold the report its old ID was made from, so make the new ID distinct.
+    for (let k = 2; usedIds.has(base.id); k++) base.id = `inc-${stableId(reportKey(base.reports[0]), String(k))}`;
+    usedIds.add(base.id);
     let alert: Incident['alert'] = null;
     const was = st.alerted[base.id];
     if (base.priority >= ALERT_THRESHOLD && !warm) {

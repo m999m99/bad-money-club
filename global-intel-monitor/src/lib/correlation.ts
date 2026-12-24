@@ -105,7 +105,7 @@ export function computeCorrelation(m: MarketsResponse, ev: EventsResponse, nw: N
     { key: 'velocity', label: '24h Incident Velocity', value: val(0), raw: raw[0], weight: 0.3, detail: `${ev24.length} events · avg severity ${avgSev.toFixed(1)}${vs(0)}` },
     { key: 'hormuz', label: 'Hormuz / Red Sea Activity', value: val(1), raw: raw[1], weight: 0.25, detail: `${regionalMaritime.length} regional maritime events + ${gulfHeadlines.length} Gulf/oil headlines${vs(1)}` },
     { key: 'cyber', label: 'Critical Cyber Spike', value: val(2), raw: raw[2], weight: 0.2, detail: `${critCyber.length} sev≥8 cyber events (7d) · ${cyberNews.length} cyber headlines (24h)${vs(2)}` },
-    { key: 'marketvol', label: 'Gold / Oil Volatility', value: val(3), raw: Number(raw[3].toFixed(4)), weight: 0.25, detail: `XAU ${pctStr(gold?.changePct)} · WTI ${pctStr(wti?.changePct)} · Brent ${pctStr(brent?.changePct)}${vs(3)}` },
+    { key: 'marketvol', label: 'Gold / Oil Volatility', value: val(3), raw: Number(raw[3].toFixed(4)), weight: 0.25, detail: `Gold ${pctStr(gold?.changePct)} · WTI ${pctStr(wti?.changePct)} · Brent ${pctStr(brent?.changePct)}${vs(3)}` },
   ];
   const score = Math.round(components.reduce((s, c) => s + c.value * c.weight, 0));
   // Percentile components average about 50 on a normal day, so the bands sit higher:
@@ -129,7 +129,7 @@ export function computeCorrelation(m: MarketsResponse, ev: EventsResponse, nw: N
     const f = [
       { label: 'Hormuz / ME maritime spike (≥6 hits in 24h)', met: hormuzHits >= 6, detail: `${hormuzHits} hits` },
       { label: 'WTI (CL=F) > +1.5%', met: (wti?.changePct ?? -Infinity) > 1.5, detail: pctStr(wti?.changePct) },
-      { label: 'Gold (XAU) positive', met: (gold?.changePct ?? -Infinity) > 0, detail: pctStr(gold?.changePct) },
+      { label: 'Gold futures positive', met: (gold?.changePct ?? -Infinity) > 0, detail: pctStr(gold?.changePct) },
     ];
     const watch: string[] = [];
     if (wti?.price != null && wti.prevClose != null) {
