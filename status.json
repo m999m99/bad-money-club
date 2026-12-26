@@ -1,0 +1,143 @@
+{
+  "checkedAt": "2026-12-26T01:09:08.552Z",
+  "passed": 16,
+  "total": 16,
+  "allPassed": true,
+  "runUrl": "https://github.com/m999m99/bad-money-club/actions/runs/51875392037",
+  "checks": [
+    {
+      "group": "Site",
+      "name": "Main address (forwards to dashboard)",
+      "ok": true,
+      "detail": "HTTPS 200 · official address · 205 ms"
+    },
+    {
+      "group": "Links",
+      "name": "Main address (forwards to dashboard): links & scripts",
+      "ok": true,
+      "detail": "1 external links, all to approved addresses"
+    },
+    {
+      "group": "Security",
+      "name": "Main address (forwards to dashboard): no exposed keys",
+      "ok": true,
+      "detail": "none found"
+    },
+    {
+      "group": "Site",
+      "name": "Desktop dashboard",
+      "ok": true,
+      "detail": "HTTPS 200 · official address · 117 ms"
+    },
+    {
+      "group": "Links",
+      "name": "Desktop dashboard: links & scripts",
+      "ok": true,
+      "detail": "4 external links, all to approved addresses"
+    },
+    {
+      "group": "Security",
+      "name": "Desktop dashboard: no exposed keys",
+      "ok": true,
+      "detail": "none found"
+    },
+    {
+      "group": "Site",
+      "name": "Mobile app",
+      "ok": true,
+      "detail": "HTTPS 200 · official address · 97 ms"
+    },
+    {
+      "group": "Links",
+      "name": "Mobile app: links & scripts",
+      "ok": true,
+      "detail": "3 external links, all to approved addresses"
+    },
+    {
+      "group": "Security",
+      "name": "Mobile app: no exposed keys",
+      "ok": true,
+      "detail": "none found"
+    },
+    {
+      "group": "Storefront",
+      "name": "Free checklist (Gumroad)",
+      "ok": true,
+      "detail": "HTTPS 200 · official address · 246 ms"
+    },
+    {
+      "group": "Storefront",
+      "name": "Complete kit (Gumroad)",
+      "ok": true,
+      "detail": "HTTPS 200 · official address · 270 ms"
+    },
+    {
+      "group": "Storefront",
+      "name": "Product image 4tsels",
+      "ok": true,
+      "detail": "200 image/png"
+    },
+    {
+      "group": "Storefront",
+      "name": "Product image 7ommoa",
+      "ok": true,
+      "detail": "200 image/png"
+    },
+    {
+      "group": "Data",
+      "name": "Live data feed",
+      "ok": true,
+      "detail": "updated 5 min ago"
+    },
+    {
+      "group": "Data",
+      "name": "News: no future-dated items",
+      "ok": true,
+      "detail": "none found"
+    },
+    {
+      "group": "Security",
+      "name": "Live data: no exposed keys",
+      "ok": true,
+      "detail": "none found"
+    }
+  ],
+  "history": [
+    {
+      "checkedAt": "2026-12-26T01:09:08.552Z",
+      "passed": 16,
+      "total": 16,
+      "event": "schedule"
+    },
+    {
+      "checkedAt": "2026-12-25T01:18:41.227Z",
+      "passed": 16,
+      "total": 16,
+      "event": "schedule"
+    },
+    {
+      "checkedAt": "2026-12-24T10:36:21.964Z",
+      "passed": 16,
+      "total": 16,
+      "event": "workflow_dispatch"
+    },
+    {
+      "checkedAt": "2026-12-24T01:27:02.634Z",
+      "passed": 15,
+      "total": 15,
+      "event": "schedule"
+    },
+    {
+      "checkedAt": "2026-12-23T01:22:28.841Z",
+      "passed": 15,
+      "total": 15,
+      "event": "schedule"
+    },
+    {
+      "checkedAt": "2026-12-22T02:40:15.335Z",
+      "passed": 15,
+      "total": 15,
+      "event": "schedule"
+    }
+  ]
+}
