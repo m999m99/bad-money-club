@@ -25,7 +25,7 @@ Optional: copy `.env.example` to `.env.local` and set `URLHAUS_AUTH_KEY` (free f
 | Cyber incidents | collector only (`src/lib/intel.ts`) | Every cyber item from the wire, plus ransomware.live recent victims (leak-site claims) and Have I Been Pwned latest breach | each collector cycle (5 min) |
 | Pattern engine | `/api/correlation` | Computed from the three above | 60s |
 
-Every upstream call has a timeout and goes through a stale-while-error cache (`src/lib/cache.ts`). When a source fails, the last good data is served with a `CACHED` pill. A source with no data yet shows `DOWN`, and its error appears in the tooltip.
+Every upstream call has a timeout and goes through a stale-while-error cache (`src/lib/cache.ts`). When a source fails, the last good data is served with a `CACHED` pill. A source with no data yet shows `DOWN`, and its error appears in the tooltip. A quote whose market isn't trading shows `CLOSED` (feed fine, price is the last close).
 
 ## Cyber incident engine and alerts
 

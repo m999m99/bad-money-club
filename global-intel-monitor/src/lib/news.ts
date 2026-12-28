@@ -1,6 +1,6 @@
 import Parser from 'rss-parser';
 import { cached, UA } from './cache';
-import { classifyNews, extractKeywords, stableId, stripHtml } from './classify';
+import { classifyNews, extractKeywords, isCyberHeadline, stableId, stripHtml } from './classify';
 import type { NewsItem, NewsResponse, SourceKind, SourceStatus, TrendingCluster } from './types';
 
 export const NEWS_POLL_MS = 60_000;
@@ -8,6 +8,7 @@ const FEED_TTL = 55_000;
 const TREND_WINDOW_MS = 60 * 60_000;
 const TREND_MIN = 3;
 
+const WIRE_CYBER_FEED = 'Reuters/AP cyber (via Google News)';
 export const AU_CYBER_FEED = 'Google News AU Cyber';
 /** Search feeds return up to 100 items each; cap them so they can't crowd other sources off the wire. */
 const SEARCH_FEED_MAX = 30;
@@ -42,7 +43,7 @@ export const FEEDS: { name: string; url: string; kind: SourceKind }[] = [
   { name: 'Krebs on Security', url: 'https://krebsonsecurity.com/feed/', kind: 'specialist' },
   { name: 'Dark Reading', url: 'https://www.darkreading.com/rss.xml', kind: 'specialist' },
   // Wires: Reuters and AP publish no free RSS, so they are reached through a site-restricted search.
-  { name: 'Reuters/AP cyber (via Google News)', url: gnews(`${CYBER_TERMS} (site:reuters.com OR site:apnews.com) when:2d`), kind: 'wire' },
+  { name: WIRE_CYBER_FEED, url: gnews(`${CYBER_TERMS} (site:reuters.com OR site:apnews.com) when:2d`), kind: 'wire' },
   { name: 'AU critical-sector cyber (via Google News)', url: gnews(`${CYBER_TERMS} (bank OR government OR telco OR hospital OR energy OR water OR defence) Australia when:2d`, true), kind: 'aggregator' },
   // None of the feeds above is Australian, so Australian cyber incidents only showed
   // up when a global outlet happened to cover one. This search feed adds them.
@@ -103,6 +104,7 @@ async function loadFeed(name: string, url: string, kind: SourceKind): Promise<Ra
     if (url.includes('news.google.com')) title = title.replace(/\s+-\s+[^-]+$/, '').trim();
     const link = (it.link ?? it.guid ?? '').trim();
     if (!title || !link) continue;
+    if (name === WIRE_CYBER_FEED && !isCyberHeadline(title)) continue;
     const d = parseFeedDate(it.isoDate ?? it.pubDate);
     const ahead = d ? d.getTime() - Date.now() : 0;
     if (ahead > FUTURE_DROP_MS) continue;

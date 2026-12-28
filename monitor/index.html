@@ -16,7 +16,7 @@
    PICTURE: the live threat map with pulsing pins and chokepoint geofences
    COLOUR and TYPE: obsidian #060911, cyan telemetry, red threat, amber watch; Inter + JetBrains Mono numbers
    LAYOUT: ticker bar, map + wire, dock beneath; stacks on narrow screens */
-:root{color-scheme:dark;--bg:#060911;--card:#0D1320;--card2:#111A2B;--edge:#1E293B;--cyan:#00F0FF;--red:#FF3B5C;--amber:#F59E0B;--green:#10B981;--violet:#A78BFA;--muted:#64748B;--ink:#E2E8F0;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace}
+:root{color-scheme:dark;--bg:#060911;--card:#0D1320;--card2:#111A2B;--edge:#1E293B;--cyan:#00F0FF;--red:#FF3B5C;--amber:#F59E0B;--orange:#FF7A45;--green:#10B981;--violet:#A78BFA;--muted:#64748B;--soft:#94A3B8;--ink:#E2E8F0;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace}
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -51,6 +51,7 @@ h1{margin:0;font:700 14px var(--mono);letter-spacing:.2em}
 .LIVE{color:var(--green);border-color:#10B98180;background:#10B9811a}.LIVE i{animation:blink 1.4s infinite}
 .CACHED{color:var(--amber);border-color:#F59E0B80;background:#F59E0B1a}
 .DOWN{color:var(--red);border-color:#FF3B5C80;background:#FF3B5C1a}
+.CLOSED{color:var(--soft);border-color:var(--edge)}
 .LOADING{color:var(--muted);border-color:var(--edge)}
 .stale{display:none;padding:6px 12px;background:#2a0b12;border-bottom:1px solid #7f1d2d;color:var(--red);font:600 12px var(--mono);text-align:center}.stale.on{display:block}
 .sweep{flex:0 0 100px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--edge);border-radius:4px;font-family:var(--mono)}
@@ -172,7 +173,7 @@ textarea{width:100%;min-height:220px;background:transparent;border:0;resize:vert
 .mlink{display:none}
 @media (max-width:720px){.mlink{display:block;padding:12px 16px;text-align:center;font:600 14px Inter,system-ui,sans-serif;color:var(--bg);background:var(--cyan);text-decoration:none}.board{grid-template-columns:minmax(0,1fr)}.health,.clock span,.brand .sub{display:none!important}h1{font-size:12px;letter-spacing:.12em}.top .btn{padding:6px 8px;font-size:10px}.ingest{max-width:calc(100% - 20px);bottom:auto;top:10px;left:auto;right:10px;display:none}.legend{display:none}}
 /* LIGHT THEME: same layout, paper background, accents darkened for contrast on white */
-:root[data-theme=light]{--bg:#F1F5F9;--card:#FFFFFF;--card2:#F8FAFC;--edge:#D5DDE8;--cyan:#0E7490;--red:#BE123C;--amber:#B45309;--green:#047857;--violet:#6D28D9;--muted:#5B6B80;--ink:#0F172A}
+:root[data-theme=light]{--bg:#F1F5F9;--card:#FFFFFF;--card2:#F8FAFC;--edge:#D5DDE8;--cyan:#0E7490;--red:#BE123C;--amber:#B45309;--orange:#C2410C;--green:#047857;--violet:#6D28D9;--muted:#5B6B80;--soft:#5B6B80;--ink:#0F172A}
 [data-theme=light] .bar{background:#F1F5F9f2}
 [data-theme=light] .ov,[data-theme=light] .jump{background:#FFFFFFe6}
 [data-theme=light] .drawer{background:#FFFFFFf7;border-left-color:#0E749055}
@@ -262,10 +263,15 @@ const sgn=(v,dp=2,s='')=>v==null||!isFinite(v)?'—':(v>=0?'+':'−')+fmt(Math.a
 const ago=t=>{const s=Math.max(0,(Date.now()-t)/1000|0);return s<60?s+'s ago':s<3600?(s/60|0)+'m ago':s<172800?(s/3600|0)+'h ago':(s/86400|0)+'d ago'};
 const utc=t=>new Date(t).toISOString().slice(0,19).replace('T',' ')+' UTC';
 const H=3600e3;
-const ST=s=>['LIVE','CACHED','DOWN'].includes(s)?s:'LOADING';
+const ST=s=>['LIVE','CACHED','DOWN','CLOSED'].includes(s)?s:'LOADING';
+// Feed fine but market shut: say so instead of LIVE.
+const qst=a=>a.marketClosed&&a.status==='LIVE'?'CLOSED':a.status;
+const lastTrade=a=>a.marketClosed?'Market closed'+(a.lastTradeAt?', last trade '+utc(Date.parse(a.lastTradeAt)):''):'';
 const pill=s=>`<span class="pill ${ST(s)}"><i></i>${ST(s)}</span>`;
 
 const CAT={CYBER:{l:'CYBER ATTACKS',s:'CYBER',c:'#00F0FF'},MARITIME_HORMUZ:{l:'HORMUZ / MARITIME',s:'MARITIME',c:'#F59E0B'},AI_INFRA:{l:'AI & INFRA',s:'AI/INFRA',c:'#A78BFA'},GEOPOLITICAL:{l:'GEOPOLITICAL',s:'GEOPOL',c:'#FF3B5C'}};
+// Same colours as CAT, but theme-aware: use for text (CAT.c is for map pins and dots).
+const CTXT={CYBER:'var(--cyan)',MARITIME_HORMUZ:'var(--amber)',AI_INFRA:'var(--violet)',GEOPOLITICAL:'var(--red)'};
 const CHOKE=[
  {n:'Strait of Hormuz',c:[56.3,26.4],z:6.2,p:[[54.6,27.2],[56,27.2],[57.2,26.9],[57.6,25.9],[57,24.9],[56.4,24.9],[56.1,25.8],[55.2,26.1],[54.6,26.4],[54.6,27.2]]},
  {n:'Red Sea / Bab el-Mandeb',c:[42.2,15],z:5,p:[[41.4,17.5],[42.8,17],[43.6,13.2],[45.2,12.4],[44.8,11.4],[43.3,11.6],[42.6,12.7],[41.2,14.4],[40.2,16.4],[41.4,17.5]]},
@@ -321,13 +327,13 @@ function drawHealth(){const set=(id,ok)=>{$(id).style.color=ok?'#10B981':'#FF3B5
 
 /* ---------- telemetry ---------- */
 function spark(d,pos){const W=110,Hh=30;if(!d||d.length<2)return`<svg width="${W}" height="${Hh}"><line x1="0" y1="15" x2="${W}" y2="15" stroke="#1E293B" stroke-dasharray="3 3"/></svg>`;
- const mn=Math.min(...d),mx=Math.max(...d),sp=mx-mn||1;const pts=d.map((v,i)=>[i/(d.length-1)*W,Hh-2-(v-mn)/sp*(Hh-4)]);const p=pts.map((x,i)=>(i?'L':'M')+x[0].toFixed(1)+','+x[1].toFixed(1)).join('');const c=pos==null?'#00F0FF':pos?'#10B981':'#FF3B5C';const l=pts.at(-1);
+ const mn=Math.min(...d),mx=Math.max(...d),sp=mx-mn||1;const pts=d.map((v,i)=>[i/(d.length-1)*W,Hh-2-(v-mn)/sp*(Hh-4)]);const p=pts.map((x,i)=>(i?'L':'M')+x[0].toFixed(1)+','+x[1].toFixed(1)).join('');const c=pos==null?'#64748B':pos?'#10B981':'#FF3B5C';const l=pts.at(-1);
  return `<svg width="${W}" height="${Hh}" style="overflow:visible;flex:none"><path d="${p}L${W},${Hh}L0,${Hh}Z" fill="${c}" opacity=".14"/><path d="${p}" fill="none" stroke="${c}" stroke-width="1.4"/><circle cx="${l[0]}" cy="${l[1]}" r="2.2" fill="${c}"/></svg>`}
 function drawBar(){
  const SWEEP=()=>`<div class="sweep"><span class="sub">DATA AS OF</span><b id="asof" style="font-size:13px">${D?ago(Date.parse(D.generatedAt)):'—'}</b><span class="sub" id="secs"></span></div>`;
- const cards=quotes.length?quotes.map((a,i)=>{const dp=a.dp??(a.key==='BTC'?0:a.key==='DXY'?3:2),pos=a.changePct==null?null:a.changePct>=0;
-  const tip=`${a.source||''} · change ${a.changeBasis||'n/a'}${a.updatedAt?' · quote fetched '+utc(Date.parse(a.updatedAt)):''}${a.volatilityReason?' · '+a.volatilityReason:''}`;
-  return (i===5?SWEEP():'')+`<div class="tk${a.volatilityAlert?' vol':''}" title="${esc(tip)}"><div><div class="l">${esc(a.label)} ${pill(a.status)}${a.volatilityAlert?'<span class="pill CACHED">⚠ VOL</span>':''}</div><div class="s">${esc(a.symbol)}</div><div class="p">${a.price==null?'—':esc(a.unit)+fmt(a.price,dp)}</div><div class="c ${pos==null?'muted':pos?'up':'dn'}">${sgn(a.change,dp)} (${sgn(a.changePct,2,'%')})</div></div>${spark(a.sparkline,pos)}</div>`}).join('')
+ const cards=quotes.length?quotes.map((a,i)=>{const dp=a.dp??(a.key==='BTC'?0:a.key==='DXY'?3:2),pos=!a.changePct?null:a.changePct>=0;
+  const tip=`${a.marketClosed?lastTrade(a)+' · ':''}${a.source||''} · change ${a.changeBasis||'n/a'}${a.updatedAt?' · quote fetched '+utc(Date.parse(a.updatedAt)):''}${a.volatilityReason?' · '+a.volatilityReason:''}`;
+  return (i===5?SWEEP():'')+`<div class="tk${a.volatilityAlert?' vol':''}" title="${esc(tip)}"><div><div class="l">${esc(a.label)} ${pill(qst(a))}${a.volatilityAlert?'<span class="pill CACHED">⚠ VOL</span>':''}</div><div class="s">${esc(a.symbol)}</div><div class="p">${a.price==null?'—':esc(a.unit)+fmt(a.price,dp)}</div><div class="c ${pos==null?'muted':pos?'up':'dn'}">${sgn(a.change,dp)} (${sgn(a.changePct,2,'%')})</div></div>${spark(a.sparkline,pos)}</div>`}).join('')
   :Array.from({length:5},()=>'<div class="tk" style="min-height:84px"><span class="mono muted">'+(err?'unavailable':'loading…')+'</span></div>').join('');
  $('#bar').innerHTML=cards+(quotes.length>5?'':SWEEP())}
 
@@ -335,7 +341,7 @@ function drawBar(){
 let map=null,markers=new Map(),ready=false;
 const inWin=()=>events.filter(e=>Date.now()-e.t<=WIN[win]);
 function drawCats(){const iw=inWin(),cnt={ALL:iw.length};iw.forEach(e=>cnt[e.category]=(cnt[e.category]||0)+1);
- $('#cats').innerHTML=['ALL',...Object.keys(CAT)].map(c=>`<button class="chip${cat===c?' on':''}" data-cat="${c}" ${c!=='ALL'?`style="--c:${CAT[c].c}"`:''}>[${c==='ALL'?'ALL':CAT[c].l}] <span class="muted">${cnt[c]||0}</span></button>`).join('')+'<span class="sep"></span>'+
+ $('#cats').innerHTML=['ALL',...Object.keys(CAT)].map(c=>`<button class="chip${cat===c?' on':''}" data-cat="${c}" ${c!=='ALL'?`style="--c:${CTXT[c]}"`:''}>[${c==='ALL'?'ALL':CAT[c].l}] <span class="muted">${cnt[c]||0}</span></button>`).join('')+'<span class="sep"></span>'+
  Object.keys(WIN).map(w=>`<button class="chip${win===w?' on':''}" data-win="${w}">${w}</button>`).join('')}
 $('#cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cat)cat=b.dataset.cat;if(b.dataset.win)win=b.dataset.win;drawCats();syncPins()};
 function pinEl(e){const el=document.createElement('div');const sz=7+Math.round(e.severity*.9);el.className='pin';el.style.cssText=`width:${sz}px;height:${sz}px;--p:${CAT[e.category].c}`;el.title=`[${CAT[e.category].s} · SEV ${e.severity}] ${e.title}`;
@@ -366,11 +372,11 @@ async function initMap(){let world=null;try{world=await (await fetch('world.json
  map.on('click',()=>closeDrawer())}
 
 /* ---------- inspector ---------- */
-function openDrawer(e){sel=e;const pinned=pinE.some(p=>p.id===e.id);const col=e.severity>=8?'#FF3B5C':e.severity>=6?'#F59E0B':e.severity>=4?'#00F0FF':'#64748B';const url=safeUrl(e.url);const prec=String(e.geoPrecision||'').toUpperCase();
- $('#drawer').innerHTML=`<div class="hd"><div><div class="sub" style="color:var(--cyan)">INTEL INSPECTOR</div><span class="pill" style="color:${CAT[e.category].c};margin-top:4px">${CAT[e.category].l}</span></div><button class="bm" id="dx" aria-label="Close">✕</button></div>
+function openDrawer(e){sel=e;const pinned=pinE.some(p=>p.id===e.id);const col=e.severity>=8?'var(--red)':e.severity>=6?'var(--amber)':e.severity>=4?'var(--cyan)':'var(--muted)';const url=safeUrl(e.url);const prec=String(e.geoPrecision||'').toUpperCase();
+ $('#drawer').innerHTML=`<div class="hd"><div><div class="sub" style="color:var(--cyan)">INTEL INSPECTOR</div><span class="pill" style="color:${CTXT[e.category]};margin-top:4px">${CAT[e.category].l}</span></div><button class="bm" id="dx" aria-label="Close">✕</button></div>
  <div class="body"><h3>${esc(e.title)}</h3><div class="sub">SEVERITY</div><div class="gauge">${Array.from({length:10},(_,i)=>`<i style="${i<e.severity?'background:'+col:''}"></i>`).join('')}<b class="mono" style="color:${col};margin-left:6px">${esc(e.severity)}/10</b></div>
  <dl><dt>COORDS</dt><dd>${fmt(e.lat,4)}, ${fmt(e.lng,4)}</dd><dt>GEO PREC.</dt><dd style="color:${prec==='CITY'||prec==='EXACT'?'inherit':'var(--amber)'}">${esc(prec)}</dd><dt>UTC</dt><dd>${utc(e.t)}</dd><dt>LOCAL</dt><dd>${new Date(e.t).toLocaleString([],{hour12:false})}</dd><dt>SOURCE</dt><dd>${esc(e.source)}</dd></dl>
- <p style="font-size:12.5px;color:#cbd5e1">${esc(e.summary)}</p>${url?`<a class="mono" style="color:var(--cyan);font-size:11px" href="${esc(url)}" target="_blank" rel="noopener noreferrer">↗ OPEN SOURCE</a>`:''}</div>
+ <p style="font-size:12.5px;color:var(--ink)">${esc(e.summary)}</p>${url?`<a class="mono" style="color:var(--cyan);font-size:11px" href="${esc(url)}" target="_blank" rel="noopener noreferrer">↗ OPEN SOURCE</a>`:''}</div>
  <div style="padding:12px;border-top:1px solid var(--edge)"><button class="wide${pinned?' pinned':''}" id="dp">${pinned?'UNPIN FROM INVESTIGATION BOARD':'PIN TO INVESTIGATION BOARD'}</button></div>`;
  $('#drawer').classList.add('open');$('#drawer').setAttribute('aria-hidden','false');
  $('#dx').onclick=closeDrawer;$('#dp').onclick=()=>{togglePinE(e);openDrawer(e)};syncPins()}
@@ -409,14 +415,14 @@ function tickCal(){const el=$('#calnext');if(!el)return;const now=Date.now();
  for(const e of list){const dt=e.t-now;if(dt>0&&dt<=15*60e3&&!calPinged.has(e.id)){calPinged.add(e.id);if(!muted)ping(.09)}}}
 $('#calccy').onclick=ev=>{const b=ev.target.closest('[data-c]');if(!b)return;calCcy=b.dataset.c;store.set('gim.calCcy',calCcy);calScrolled=false;drawCal()};
 const NTABS=[['ALL','ALL'],['HORMUZ_OIL','HORMUZ/OIL'],['CYBER_AI','CYBER/AI'],['MACRO','MACRO'],['PINNED','PINNED']];
-const NCOL={HORMUZ_OIL:'#F59E0B',CYBER_AI:'#00F0FF',MACRO:'#10B981',GENERAL:'#94a3b8'};
+const NCOL={HORMUZ_OIL:'var(--amber)',CYBER_AI:'var(--cyan)',MACRO:'var(--green)',GENERAL:'var(--soft)'};
 function drawNews(){
  $('#ntabs').innerHTML=NTABS.map(([k,l])=>`<button class="chip${ntab===k?' on':''}" data-t="${k}">${l}${k==='PINNED'&&pinN.length?' ('+pinN.length+')':''}</button>`).join('');
  $('#trend').innerHTML=trendC.slice(0,6).map(t=>`<button class="chip trend" data-k="${esc(t.keyword)}" title="${t.count} headlines in the last 60 min">🔥 ${esc(String(t.keyword).toUpperCase())} ×${t.count}</button>`).join('');
  let list=ntab==='PINNED'?pinN:news;if(ntab!=='ALL'&&ntab!=='PINNED')list=list.filter(n=>n.category===ntab);
  const term=q.trim().toLowerCase();if(term)list=list.filter(n=>(n.title+' '+(n.summary||'')+' '+n.source).toLowerCase().includes(term));
  list=[...list].sort((a,b)=>b.t-a.t).slice(0,150);const pinned=new Set(pinN.map(p=>p.id));
- $('#feed').innerHTML=list.length?list.map(n=>{const url=safeUrl(n.link);return`<li><div style="flex:1"><div class="meta"><b style="color:#94a3b8">${esc(String(n.source).toUpperCase())}</b><span class="muted">${isFinite(n.t)?ago(n.t):''}</span><span class="pill" style="color:${NCOL[n.category]||'#94a3b8'}">${esc(String(n.category).replace('_','/'))}</span>${n.trending?.length?'<span class="pill trend">🔥 TRENDING CLUSTER</span>':''}</div>${url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>`:`<span>${esc(n.title)}</span>`}</div><button class="bm${pinned.has(n.id)?' on':''}" data-pin="${esc(n.id)}" aria-label="Bookmark">${pinned.has(n.id)?'★':'☆'}</button></li>`}).join('')
+ $('#feed').innerHTML=list.length?list.map(n=>{const url=safeUrl(n.link);return`<li><div style="flex:1"><div class="meta"><b style="color:var(--soft)">${esc(String(n.source).toUpperCase())}</b><span class="muted">${isFinite(n.t)?ago(n.t):''}</span><span class="pill" style="color:${NCOL[n.category]||'var(--soft)'}">${esc(String(n.category).replace('_','/'))}</span>${n.trending?.length?'<span class="pill trend">🔥 TRENDING CLUSTER</span>':''}</div>${url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>`:`<span>${esc(n.title)}</span>`}</div><button class="bm${pinned.has(n.id)?' on':''}" data-pin="${esc(n.id)}" aria-label="Bookmark">${pinned.has(n.id)?'★':'☆'}</button></li>`}).join('')
   :`<li class="mono muted">${D?'No headlines match.':err?esc(err):'Loading headlines…'}</li>`;
  $('#nsrc').innerHTML=((D?.news?.sources)||[]).map(s=>`<span class="sub" title="${esc(s.error||s.count+' items')}">${esc(s.name)} ${pill(s.status)}</span>`).join('');
  $('#ncount').textContent=news.length?news.length+' items':''}
@@ -426,14 +432,14 @@ $('#q').oninput=e=>{q=e.target.value;drawNews()};
 $('#feed').onclick=e=>{const b=e.target.closest('[data-pin]');if(!b)return;const n=news.find(x=>x.id===b.dataset.pin)||pinN.find(x=>x.id===b.dataset.pin);if(n)togglePinN(n)};
 
 /* ---------- patterns (computed by the collector) ---------- */
-const LC={LOW:'#10B981',GUARDED:'#00F0FF',ELEVATED:'#F59E0B',HIGH:'#FF7A45',SEVERE:'#FF3B5C'};
+const LC={LOW:'var(--green)',GUARDED:'var(--cyan)',ELEVATED:'var(--amber)',HIGH:'var(--orange)',SEVERE:'var(--red)'};
 const openDet=new Set();
 function drawPatterns(){const c=D?.correlation;const el=$('#p-patterns');
  if(!c){el.innerHTML=`<p class="mono muted">${err?esc(err):'Computing composite risk…'}</p>`;return}
  el.querySelectorAll('details[open]').forEach(d=>openDet.add(d.dataset.k));
- const L=Math.PI*52,col=LC[c.level]||'#00F0FF',score=Math.max(0,Math.min(100,+c.score||0));
- el.innerHTML=`<div class="pe"><div><div class="box" style="text-align:center"><div class="sub">GLOBAL ESCALATION & ANOMALY SCORE</div><svg viewBox="0 0 130 80" width="180"><path d="M13 70A52 52 0 0 1 117 70" fill="none" style="stroke:var(--edge)" stroke-width="10" stroke-linecap="round"/><path d="M13 70A52 52 0 0 1 117 70" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${L*score/100} ${L}"/><text x="65" y="62" text-anchor="middle" font-family="JetBrains Mono" font-size="26" font-weight="700" style="fill:var(--ink)">${score}</text><text x="65" y="77" text-anchor="middle" font-family="JetBrains Mono" font-size="8" letter-spacing="2" fill="${col}">${esc(c.level)}</text></svg></div>
- ${(c.components||[]).map(x=>`<div style="margin-top:10px" class="mono"><div style="display:flex;justify-content:space-between;font-size:10.5px"><span>${esc(x.label)} <span class="muted">×${esc(x.weight)}</span></span><b>${esc(x.value)}</b></div><div class="meter"><i style="width:${Math.max(0,Math.min(100,+x.value||0))}%;background:${x.value>=70?'#FF3B5C':x.value>=40?'#F59E0B':'#00F0FF'}"></i></div><div class="muted" style="font-size:9.5px">${esc(x.detail)}</div></div>`).join('')}
+ const L=Math.PI*52,col=LC[c.level]||'var(--cyan)',score=Math.max(0,Math.min(100,+c.score||0));
+ el.innerHTML=`<div class="pe"><div><div class="box" style="text-align:center"><div class="sub">GLOBAL ESCALATION & ANOMALY SCORE</div><svg viewBox="0 0 130 80" width="180"><path d="M13 70A52 52 0 0 1 117 70" fill="none" style="stroke:var(--edge)" stroke-width="10" stroke-linecap="round"/><path d="M13 70A52 52 0 0 1 117 70" fill="none" style="stroke:${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${L*score/100} ${L}"/><text x="65" y="62" text-anchor="middle" font-family="JetBrains Mono" font-size="26" font-weight="700" style="fill:var(--ink)">${score}</text><text x="65" y="77" text-anchor="middle" font-family="JetBrains Mono" font-size="8" letter-spacing="2" style="fill:${col}">${esc(c.level)}</text></svg></div>
+ ${(c.components||[]).map(x=>`<div style="margin-top:10px" class="mono"><div style="display:flex;justify-content:space-between;font-size:10.5px"><span>${esc(x.label)} <span class="muted">×${esc(x.weight)}</span></span><b>${esc(x.value)}</b></div><div class="meter"><i style="width:${Math.max(0,Math.min(100,+x.value||0))}%;background:${x.value>=70?'var(--red)':x.value>=40?'var(--amber)':'var(--cyan)'}"></i></div><div class="muted" style="font-size:9.5px">${esc(x.detail)}</div></div>`).join('')}
  <p class="note">Feed coverage: markets ${Math.round((c.dataQuality?.markets||0)*100)}% · geo ${Math.round((c.dataQuality?.events||0)*100)}% · wire ${Math.round((c.dataQuality?.news||0)*100)}%</p>${c.calibration?`<p class="note">${c.calibration.mode==='percentile'?`Scale: each part ranked against the last ${c.calibration.windowDays} days (${c.calibration.samples} samples). 50 = a typical day.`:`Calibrating: ${c.calibration.samples}/${c.calibration.needed} samples collected. Fixed scales until then.`}</p>`:''}</div>
  <div><div class="sigs">${[...(c.signals||[])].sort((a,b)=>b.active-a.active||b.confidence-a.confidence).map(s=>`<article class="box sig${s.active?' act':''}"><div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start"><h3>${esc(String(s.name).toUpperCase())}</h3><span class="pill ${s.active?'DOWN':s.confidence>=.5?'CACHED':''}" style="${s.active||s.confidence>=.5?'':'color:#64748B'}">${s.active?'ACTIVE SIGNAL':s.confidence>=.5?'FORMING':'DORMANT'} · ${Math.round(s.confidence*100)}%</span></div><p>${esc(s.description)}</p>
  <ul class="fac">${(s.factors||[]).map(f=>`<li><span style="color:${f.met?'#10B981':'#64748B'}">${f.met?'✔':'○'}</span><span style="color:${f.met?'var(--ink)':'var(--muted)'}">${esc(f.label)}${f.detail?` <span style="color:var(--cyan)">[${esc(f.detail)}]</span>`:''}</span></li>`).join('')}</ul>

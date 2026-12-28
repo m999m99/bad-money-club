@@ -38,6 +38,30 @@ interface RawQuote {
   sparkline: number[];
   source: string;
   changeBasis: string;
+  session?: MarketSession;
+}
+
+/** Epoch milliseconds, as reported by the price source. */
+export interface MarketSession {
+  lastTrade: number | null;
+  open: number | null;
+  close: number | null;
+}
+
+const CLOSED_AFTER_MS = 20 * 60_000;
+const STALE_TRADE_MS = 60 * 60_000;
+
+/**
+ * Closed = no recent trade. Outside session hours 20 min is enough (Yahoo quotes run up to
+ * 15 min late); inside them it takes 60 min, which catches holidays without flagging a quiet
+ * market. Hours alone are not used: futures already trade on Sunday evening while Yahoo's
+ * session window can still point at Monday. With no trade time, nothing is claimed.
+ */
+export function isMarketClosed(s: MarketSession | undefined, now = Date.now()): boolean {
+  if (!s?.lastTrade) return false;
+  const age = now - s.lastTrade;
+  const outside = s.open != null && s.close != null && (now < s.open || now >= s.close);
+  return age > (outside ? CLOSED_AFTER_MS : STALE_TRADE_MS);
 }
 
 /* ---------- Yahoo Finance v8 chart ---------- */
@@ -47,6 +71,8 @@ interface YahooChart {
     result?: Array<{
       meta?: {
         regularMarketPrice?: number;
+        regularMarketTime?: number;
+        currentTradingPeriod?: { regular?: { start?: number; end?: number } };
         chartPreviousClose?: number;
         previousClose?: number;
         regularMarketDayHigh?: number;
@@ -71,16 +97,20 @@ async function yahooQuote(symbol: string): Promise<RawQuote> {
   const closes = (r.indicators?.quote?.[0]?.close ?? []).filter((v): v is number => typeof v === 'number' && isFinite(v));
   const price = r.meta.regularMarketPrice ?? closes.at(-1);
   if (typeof price !== 'number' || !isFinite(price)) throw new Error(`Yahoo: no price for ${symbol}`);
+  const ms = (sec?: number) => (typeof sec === 'number' && isFinite(sec) ? sec * 1000 : null);
+  const hours = r.meta.currentTradingPeriod?.regular;
   const prevClose = r.meta.chartPreviousClose ?? r.meta.previousClose ?? null;
   return {
     price,
     prevClose,
     changePct: prevClose ? ((price - prevClose) / prevClose) * 100 : null,
-    dayHigh: r.meta.regularMarketDayHigh ?? (closes.length ? Math.max(...closes) : null),
-    dayLow: r.meta.regularMarketDayLow ?? (closes.length ? Math.min(...closes) : null),
+    // Before the session opens Yahoo sends 0 for the day range, so || rather than ??.
+    dayHigh: r.meta.regularMarketDayHigh || (closes.length ? Math.max(...closes) : null),
+    dayLow: r.meta.regularMarketDayLow || (closes.length ? Math.min(...closes) : null),
     sparkline: downsample(closes, 72),
     source: 'Yahoo Finance',
     changeBasis: symbol === 'BTC-USD' ? 'vs 00:00 UTC' : 'vs prior session close',
+    session: { lastTrade: ms(r.meta.regularMarketTime), open: ms(hours?.start), close: ms(hours?.end) },
   };
 }
 
@@ -179,6 +209,8 @@ export async function getMarkets(): Promise<MarketsResponse> {
         status: res.status,
         source: d?.source ?? (a.key === 'BTC' ? 'CoinGecko' : 'Yahoo Finance'),
         updatedAt: res.fetchedAt ? new Date(res.fetchedAt).toISOString() : null,
+        marketClosed: res.status === 'LIVE' && isMarketClosed(d?.session),
+        lastTradeAt: d?.session?.lastTrade ? new Date(d.session.lastTrade).toISOString() : null,
         volatilityAlert,
         volatilityReason,
         changeBasis: d?.changeBasis ?? '',

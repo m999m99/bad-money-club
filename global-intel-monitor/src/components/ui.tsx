@@ -4,11 +4,12 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import type { FeedStatus } from '@/lib/types';
 
-export function StatusPill({ status, className }: { status: FeedStatus | 'LOADING'; className?: string }) {
+export function StatusPill({ status, className }: { status: FeedStatus | 'LOADING' | 'CLOSED'; className?: string }) {
   const styles: Record<string, string> = {
     LIVE: 'border-up/50 text-up bg-up/10',
     CACHED: 'border-warn/50 text-warn bg-warn/10',
     DOWN: 'border-threat/50 text-threat bg-threat/10',
+    CLOSED: 'border-edge text-muted bg-panel2',
     LOADING: 'border-edge text-muted bg-panel2',
   };
   return (

@@ -29,6 +29,9 @@ export interface Quote {
   status: FeedStatus;
   source: string;
   updatedAt: string | null;
+  /** The feed is fine but the market is not trading, so the price is the last close. */
+  marketClosed: boolean;
+  lastTradeAt: string | null;
   volatilityAlert: boolean;
   volatilityReason?: string;
   changeBasis: string;

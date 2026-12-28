@@ -12,6 +12,12 @@ const CRITICAL = /\b(nuclear|ballistic|mass casualty|state of emergency|martial 
 // Unambiguous cyber wording wins over maritime, so "Port of Melbourne cyber attack" is CYBER.
 const STRONG_CYBER = /\b(cyber\w*|ransomware|malware|hack|hacks|hacked|hacking|hacker|hackers|ddos|data breach)\b/i;
 
+// Google News also matches a page's body and sidebar links, so a site-wide search returns
+// stories that only sit next to a cyber headline. This checks the headline itself.
+const CYBER_HEADLINE =
+  /\b(cyber\w*|hack(s|ed|er|ers|ing)?|ransomware|malware|spyware|phishing|ddos|botnets?|infostealers?|wiper|zero-day|breach(es|ed)?|vulnerabilit(y|ies)|(security|data|privacy|it) (incident|flaw|leak|theft|lapse)s?|(stolen|leaked|exposed|customer|personal) (data|records|information))\b/i;
+export const isCyberHeadline = (title: string) => CYBER_HEADLINE.test(title);
+
 export function classifyEvent(text: string): EventCategory {
   if (STRONG_CYBER.test(text)) return 'CYBER';
   if (MARITIME.test(text)) return 'MARITIME_HORMUZ';
