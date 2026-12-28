@@ -22,9 +22,9 @@
 <style>
 /* Mobile app shell for the Global Intel Monitor. Same data and palette as ../index.html.
    One screen at a time, bottom tab bar, bottom sheets for detail. */
-:root{color-scheme:dark;--bg:#060911;--card:#0D1320;--card2:#111A2B;--edge:#1E293B;--cyan:#00F0FF;--red:#FF3B5C;--amber:#F59E0B;--green:#10B981;--violet:#A78BFA;--muted:#7C8BA1;--ink:#E2E8F0;--ink2:#CBD5E1;--glass:#060911e6;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+:root{color-scheme:dark;--bg:#060911;--card:#0D1320;--card2:#111A2B;--edge:#1E293B;--cyan:#00F0FF;--red:#FF3B5C;--amber:#F59E0B;--orange:#FF7A45;--green:#10B981;--violet:#A78BFA;--muted:#7C8BA1;--ink:#E2E8F0;--ink2:#CBD5E1;--glass:#060911e6;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--hh:52px;--th:58px}
-:root[data-theme=light]{color-scheme:light;--bg:#F1F5F9;--card:#FFFFFF;--card2:#F8FAFC;--edge:#D5DDE8;--cyan:#0E7490;--red:#BE123C;--amber:#B45309;--green:#047857;--violet:#6D28D9;--muted:#5B6B80;--ink:#0F172A;--ink2:#334155;--glass:#F1F5F9eb}
+:root[data-theme=light]{color-scheme:light;--bg:#F1F5F9;--card:#FFFFFF;--card2:#F8FAFC;--edge:#D5DDE8;--cyan:#0E7490;--red:#BE123C;--amber:#B45309;--orange:#C2410C;--green:#047857;--violet:#6D28D9;--muted:#5B6B80;--ink:#0F172A;--ink2:#334155;--glass:#F1F5F9eb}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overscroll-behavior-y:none}
 button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}
@@ -100,7 +100,7 @@ button.q{width:100%;color:inherit;font:inherit;cursor:pointer}button.q:active{tr
 .pr{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font:700 15px var(--mono);border:1px solid currentColor;background:color-mix(in srgb,currentColor 10%,transparent)}
 .pill{display:inline-flex;align-items:center;gap:4px;border:1px solid;border-radius:6px;padding:1px 6px;font:700 10px var(--mono);letter-spacing:.06em;white-space:nowrap;vertical-align:1px}
 .T-CONFIRMED{color:var(--green)}.T-REPORTED{color:var(--cyan)}.T-CLAIMED{color:var(--amber)}.T-UNVERIFIED{color:var(--muted)}
-.LIVE{color:var(--green)}.CACHED{color:var(--amber)}.DOWN{color:var(--red)}.LOADING{color:var(--muted)}
+.LIVE{color:var(--green)}.CACHED{color:var(--amber)}.DOWN{color:var(--red)}.LOADING,.CLOSED{color:var(--muted)}
 .empty{padding:28px 8px;text-align:center;color:var(--muted);font-size:14px}
 
 /* segmented filters */
@@ -211,11 +211,16 @@ const sgn=(v,dp=2,s='')=>v==null||!isFinite(v)?'—':(v>=0?'+':'−')+fmt(Math.a
 const ago=t=>{if(!isFinite(t))return'—';const s=Math.max(0,(Date.now()-t)/1000|0);return s<60?s+'s ago':s<3600?(s/60|0)+'m ago':s<172800?(s/3600|0)+'h ago':(s/86400|0)+'d ago'};
 const utc=t=>new Date(t).toISOString().slice(0,16).replace('T',' ')+' UTC';
 const local=t=>new Date(t).toLocaleString([],{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false});
-const ST=s=>['LIVE','CACHED','DOWN'].includes(s)?s:'LOADING';
+const ST=s=>['LIVE','CACHED','DOWN','CLOSED'].includes(s)?s:'LOADING';
+// Feed fine but market shut: say so instead of LIVE.
+const qst=a=>a.marketClosed&&a.status==='LIVE'?'CLOSED':a.status;
+const lastTrade=a=>a.marketClosed?'Market closed'+(a.lastTradeAt?', last trade '+local(Date.parse(a.lastTradeAt)):''):'';
 const pill=s=>`<span class="pill ${ST(s)}">${ST(s)}</span>`;
-const LC={LOW:'#10B981',GUARDED:'#00F0FF',ELEVATED:'#F59E0B',HIGH:'#FF7A45',SEVERE:'#FF3B5C'};
+const LC={LOW:'var(--green)',GUARDED:'var(--cyan)',ELEVATED:'var(--amber)',HIGH:'var(--orange)',SEVERE:'var(--red)'};
 const LTXT={LOW:'Quieter than usual for the last 30 days.',GUARDED:'Around a typical day.',ELEVATED:'Busier than most days this month.',HIGH:'Among the busiest days this month.',SEVERE:'Near the top of the 30-day range.'};
 const CAT={CYBER:{l:'Cyber',c:'#00F0FF'},MARITIME_HORMUZ:{l:'Maritime',c:'#F59E0B'},AI_INFRA:{l:'AI & Infra',c:'#A78BFA'},GEOPOLITICAL:{l:'Geopolitical',c:'#FF3B5C'}};
+// Same colours as CAT, but theme-aware: use for text (CAT.c is for map pins and dots).
+const CTXT={CYBER:'var(--cyan)',MARITIME_HORMUZ:'var(--amber)',AI_INFRA:'var(--violet)',GEOPOLITICAL:'var(--red)'};
 const CHOKE=[
  {n:'Hormuz',c:[56.3,26.4],z:6,p:[[54.6,27.2],[56,27.2],[57.2,26.9],[57.6,25.9],[57,24.9],[56.4,24.9],[56.1,25.8],[55.2,26.1],[54.6,26.4],[54.6,27.2]]},
  {n:'Red Sea',c:[42.2,15],z:5,p:[[41.4,17.5],[42.8,17],[43.6,13.2],[45.2,12.4],[44.8,11.4],[43.3,11.6],[42.6,12.7],[41.2,14.4],[40.2,16.4],[41.4,17.5]]},
@@ -275,13 +280,13 @@ function drawFresh(){const el=$('#fresh');if(!D){el.className='fresh'+(err?' bad
 
 /* ---------- overview ---------- */
 function spark(d,pos){if(!d||d.length<2)return'';const W=100,Hh=26,mn=Math.min(...d),mx=Math.max(...d),sp=mx-mn||1;
- const p=d.map((v,i)=>(i?'L':'M')+(i/(d.length-1)*W).toFixed(1)+','+(Hh-2-(v-mn)/sp*(Hh-4)).toFixed(1)).join('');const c=pos==null?'var(--cyan)':pos?'var(--green)':'var(--red)';
+ const p=d.map((v,i)=>(i?'L':'M')+(i/(d.length-1)*W).toFixed(1)+','+(Hh-2-(v-mn)/sp*(Hh-4)).toFixed(1)).join('');const c=pos==null?'var(--muted)':pos?'var(--green)':'var(--red)';
  return`<svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none"><path d="${p}L${W},${Hh}L0,${Hh}Z" fill="${c}" opacity=".14"/><path d="${p}" fill="none" stroke="${c}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`}
 function drawHome(){const el=$('#s-home');const c=D?.correlation;
  const stale=!D?(err||''):err?'Refresh failed. Showing the last snapshot.':Date.now()-Date.parse(D.generatedAt)>40*60e3?`Data is ${ago(Date.parse(D.generatedAt))} old. The collector may be delayed.`:'';
  let h=`<div class="banner${stale?' on':''}">${esc(stale)}</div>`;
  if(!D){el.innerHTML=h+`<div class="card empty">${err?esc(err):'Loading live data…'}</div>`;return}
- if(c){const L=Math.PI*52,col=LC[c.level]||'#00F0FF',s=Math.max(0,Math.min(100,+c.score||0)),cal=c.calibration;
+ if(c){const L=Math.PI*52,col=LC[c.level]||'var(--cyan)',s=Math.max(0,Math.min(100,+c.score||0)),cal=c.calibration;
   h+=`<div class="card"><div class="ch"><h2>Escalation score</h2><span class="mono muted" style="font-size:11px">0–100</span></div>
   <div class="score"><svg viewBox="0 0 130 80" width="132"><path d="M13 70A52 52 0 0 1 117 70" fill="none" stroke="var(--edge)" stroke-width="11" stroke-linecap="round"/><path d="M13 70A52 52 0 0 1 117 70" fill="none" stroke="${col}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${L*s/100} ${L}"/><text x="65" y="66" text-anchor="middle" font-family="JetBrains Mono" font-size="30" font-weight="700" fill="var(--ink)">${s}</text></svg>
   <div><div class="lv" style="color:${col}">${esc(c.level)}</div><p>${esc(LTXT[c.level]||'')}</p><p class="muted" style="font-size:12px">${cal?cal.mode==='percentile'?`Ranked against the last ${esc(cal.windowDays)} days.`:`Calibrating (${esc(cal.samples)}/${esc(cal.needed)} samples).`:''}</p></div></div>
@@ -289,8 +294,8 @@ function drawHome(){const el=$('#s-home');const c=D?.correlation;
   ${(c.signals||[]).length?`<div style="margin-top:14px">${[...c.signals].sort((a,b)=>b.active-a.active||b.confidence-a.confidence).map(sg=>`<div class="sig"><div class="h"><span>${esc(sg.name)}</span><span class="pill ${sg.active?'DOWN':sg.confidence>=.5?'CACHED':'LOADING'}">${sg.active?'ACTIVE':sg.confidence>=.5?'FORMING':'DORMANT'} ${Math.round(sg.confidence*100)}%</span></div><ul>${(sg.factors||[]).map(f=>`<li><span style="color:${f.met?'var(--green)':'var(--muted)'}">${f.met?'✔':'○'}</span><span class="${f.met?'':'muted'}">${esc(f.label)}${f.detail?` · ${esc(f.detail)}`:''}</span></li>`).join('')}</ul></div>`).join('')}</div>`:''}
   <p class="note">${esc(c.methodology)}</p></details></div>`}
  const Q=D.markets?.quotes||[];
- h+=`<div class="card"><div class="ch"><h2>Markets</h2><span class="mono muted" style="font-size:11px">${Q.length?ago(Date.parse(D.markets.fetchedAt)):''}</span></div><div class="mk">${Q.map((a,i)=>{const dp=a.dp??2,pos=a.changePct==null?null:a.changePct>=0;
-  return`<button class="q${a.volatilityAlert?' vol':''}" data-qi="${i}" style="text-align:left"><div class="l"><span>${esc(a.label)}</span>${a.volatilityAlert?'<span class="pill CACHED">VOL</span>':a.status!=='LIVE'?pill(a.status):''}</div><div class="p">${a.price==null?'—':esc(a.unit)+fmt(a.price,dp)}</div><div class="c ${pos==null?'muted':pos?'up':'dn'}">${sgn(a.changePct,2,'%')}</div>${spark(a.sparkline,pos)}</button>`}).join('')||'<div class="empty">No market data in this snapshot.</div>'}</div></div>`;
+ h+=`<div class="card"><div class="ch"><h2>Markets</h2><span class="mono muted" style="font-size:11px">${Q.length?ago(Date.parse(D.markets.fetchedAt)):''}</span></div><div class="mk">${Q.map((a,i)=>{const dp=a.dp??2,pos=!a.changePct?null:a.changePct>=0;
+  return`<button class="q${a.volatilityAlert?' vol':''}" data-qi="${i}" style="text-align:left"><div class="l"><span>${esc(a.label)}</span>${a.volatilityAlert?'<span class="pill CACHED">VOL</span>':qst(a)!=='LIVE'?pill(qst(a)):''}</div><div class="p">${a.price==null?'—':esc(a.unit)+fmt(a.price,dp)}</div><div class="c ${pos==null?'muted':pos?'up':'dn'}">${sgn(a.changePct,2,'%')}</div>${spark(a.sparkline,pos)}</button>`}).join('')||'<div class="empty">No market data in this snapshot.</div>'}</div></div>`;
  const nx=calEv().find(e=>e.t>Date.now());
  h+=`<div class="card"><div class="ch"><h2>Next release</h2><a href="#cal">Calendar ›</a></div><div class="next" id="homenext">${nx?`<span><span class="mono" style="color:var(--cyan)">${esc(nx.currency)}</span> ${esc(nx.title)}</span><b data-until="${nx.t}"></b>`:'<span class="muted">No upcoming high-impact releases in this week\'s feed.</span>'}</div></div>`;
  const top=(D.intel?.incidents||[]).filter(i=>i.priority>=60).slice(0,3);
@@ -303,11 +308,11 @@ function drawHome(){const el=$('#s-home');const c=D?.correlation;
  el.innerHTML=h;tickCal();drawInstall()}
 function healthCard(){const srcs=[...(D.events?.sources||[]),...(D.news?.sources||[])];const cal=D.calendar?.source;if(cal)srcs.push(cal);
  const Q=D.markets?.quotes||[];const down=srcs.filter(s=>s.status==='DOWN'),cached=srcs.filter(s=>s.status==='CACHED');const qOk=Q.filter(x=>x.status==='LIVE').length;
- const age=Date.now()-Date.parse(D.generatedAt);
+ const age=Date.now()-Date.parse(D.generatedAt),shut=Q.filter(x=>qst(x)==='CLOSED').length;
  return`<div class="card"><div class="ch"><h2>System health</h2><button class="link" data-src>Sources ›</button></div><div class="health">
   <span>Data update</span><b class="mono ${age>40*60e3?'dn':age>15*60e3?'CACHED':'up'}">${ago(Date.parse(D.generatedAt))}</b>
   <span>Feeds live</span><b class="mono ${down.length?'dn':'up'}">${srcs.length-down.length-cached.length}/${srcs.length}</b>
-  <span>Markets live</span><b class="mono ${qOk<Q.length?'CACHED':'up'}">${qOk}/${Q.length}</b>
+  <span>Market quotes${shut?` (${shut} closed)`:''}</span><b class="mono ${qOk<Q.length?'CACHED':'up'}">${qOk}/${Q.length}</b>
   <span>Cyber incidents tracked</span><b class="mono">${(D.intel?.incidents||[]).length}</b></div>
   ${down.length||cached.length?`<p class="note">${down.length?'Down: '+esc(down.map(s=>s.name).join(', '))+'. ':''}${cached.length?'Cached: '+esc(cached.map(s=>s.name).join(', '))+'.':''}</p>`:''}</div>`}
 $('#s-home').addEventListener('toggle',e=>{if(e.target.id==='drv')drvOpen=e.target.open},true);
@@ -372,12 +377,12 @@ function openSources(){if(!D)return;const I=D.intel||{},p=I.pipeline||{};const a
  ${(D.markets?.quotes||[]).map(q=>`<tr><td>${esc(q.label)}<div class="muted" style="font-size:11px">Markets · ${esc(q.source||'')}</div></td><td>${pill(q.status)}</td><td class="n muted">n/a</td><td class="n muted">n/a</td><td class="n muted">n/a</td></tr>`).join('')}</tbody></table>
  <p class="note">Uptime = share of the last 288 runs (about 24 h) where the source answered. Lag = median minutes between a source publishing an item and this monitor first seeing it (items from the last 6 h, cyber-relevant reports only). Uptime and lag are measured for news and cyber sources; "n/a" = not measured for that source type, "—" = not enough samples yet.</p>
  <button class="btn w" data-close>Close</button>`)}
-function openQuote(i){const a=D?.markets?.quotes?.[i];if(!a)return;const dp=a.dp??2,pos=a.changePct==null?null:a.changePct>=0;
- openSheet(`<span class="mono muted" style="font-size:12px">${esc(a.symbol)}</span> ${pill(a.status)}${a.volatilityAlert?' <span class="pill CACHED">VOLATILITY</span>':''}
+function openQuote(i){const a=D?.markets?.quotes?.[i];if(!a)return;const dp=a.dp??2,pos=!a.changePct?null:a.changePct>=0;
+ openSheet(`<span class="mono muted" style="font-size:12px">${esc(a.symbol)}</span> ${pill(qst(a))}${a.volatilityAlert?' <span class="pill CACHED">VOLATILITY</span>':''}
  <h3>${esc(a.label)}</h3><div class="mono" style="font-size:30px;font-weight:700">${a.price==null?'—':esc(a.unit)+fmt(a.price,dp)}</div>
  <div class="mono ${pos==null?'muted':pos?'up':'dn'}" style="font-size:15px;font-weight:600">${sgn(a.change,dp)} (${sgn(a.changePct,2,'%')})</div>
  <div class="spk">${spark(a.sparkline,pos)}</div>
- <dl><dt>PREV CLOSE</dt><dd class="mono">${a.prevClose==null?'—':fmt(a.prevClose,dp)}</dd><dt>DAY RANGE</dt><dd class="mono">${a.dayLow==null?'—':fmt(a.dayLow,dp)+' – '+fmt(a.dayHigh,dp)}</dd><dt>CHANGE</dt><dd>${esc(a.changeBasis||'n/a')}</dd><dt>SOURCE</dt><dd>${esc(a.source||'')}</dd><dt>QUOTED</dt><dd>${a.updatedAt?local(Date.parse(a.updatedAt))+' ('+ago(Date.parse(a.updatedAt))+')':'—'}</dd>${a.volatilityReason?`<dt style="color:var(--amber)">VOL</dt><dd>${esc(a.volatilityReason)}</dd>`:''}</dl>
+ <dl><dt>PREV CLOSE</dt><dd class="mono">${a.prevClose==null?'—':fmt(a.prevClose,dp)}</dd><dt>DAY RANGE</dt><dd class="mono">${a.dayLow==null?'—':fmt(a.dayLow,dp)+' – '+fmt(a.dayHigh,dp)}</dd><dt>CHANGE</dt><dd>${esc(a.changeBasis||'n/a')}</dd><dt>SOURCE</dt><dd>${esc(a.source||'')}</dd><dt>QUOTED</dt><dd>${a.updatedAt?local(Date.parse(a.updatedAt))+' ('+ago(Date.parse(a.updatedAt))+')':'—'}</dd>${a.marketClosed?`<dt>STATUS</dt><dd>${esc(lastTrade(a))}</dd>`:''}${a.volatilityReason?`<dt style="color:var(--amber)">VOL</dt><dd>${esc(a.volatilityReason)}</dd>`:''}</dl>
  <p class="note">Prices can be delayed by the source. Not financial advice.</p><button class="btn w" data-close>Close</button>`)}
 
 /* ---------- news ---------- */
@@ -441,7 +446,7 @@ function syncPins(){if(!ready)return;const want=new Map((D?.events?.events||[]).
  [...want.values()].filter(e=>!markers.has(e.id)).sort((a,b)=>a.severity-b.severity).forEach(e=>{const el=document.createElement('div');el.className='pin';const s=6+Math.round((+e.severity||1)*.9);el.style.cssText=`--s:${s}px;--p:${CAT[e.category].c}`;el.innerHTML='<span class="d"></span>';el.setAttribute('aria-label',e.title);
   el.onclick=ev=>{ev.stopPropagation();openEvent(e)};markers.set(e.id,new maplibregl.Marker({element:el}).setLngLat([e.lng,e.lat]).addTo(map))})}
 function openEvent(e){const col=e.severity>=8?'var(--red)':e.severity>=6?'var(--amber)':'var(--cyan)';const u=safeUrl(e.url);const t=Date.parse(e.timestamp);
- openSheet(`<span class="pill" style="color:${CAT[e.category].c}">${esc(CAT[e.category].l.toUpperCase())}</span> <span class="mono" style="color:${col};font-weight:700;margin-left:6px">Severity ${esc(e.severity)}/10</span>
+ openSheet(`<span class="pill" style="color:${CTXT[e.category]}">${esc(CAT[e.category].l.toUpperCase())}</span> <span class="mono" style="color:${col};font-weight:700;margin-left:6px">Severity ${esc(e.severity)}/10</span>
  <h3>${esc(e.title)}</h3><p style="font-size:14px;color:var(--ink2)">${esc(e.summary)}</p>
  <dl><dt>TIME</dt><dd>${isFinite(t)?local(t)+' <span class="muted">('+ago(t)+')</span>':'—'}</dd><dt>SOURCE</dt><dd>${esc(e.source)}</dd><dt>LOCATION</dt><dd>${fmt(e.lat,2)}, ${fmt(e.lng,2)} <span class="muted">(${esc(String(e.geoPrecision||'').toLowerCase()||'approx.')})</span></dd></dl>
  ${u?`<a class="btn pri w" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open source ↗</a>`:''}<div class="btns">${shareBtn(e.title,u)}<button class="btn" data-close>Close</button></div>`)}

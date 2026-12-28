@@ -9,17 +9,17 @@ import { cn, fmtPrice, fmtSigned } from '@/lib/utils';
 import type { Quote } from '@/lib/types';
 
 function Ticker({ q }: { q: Quote }) {
-  const pos = q.changePct == null ? null : q.changePct >= 0;
+  const pos = !q.changePct ? null : q.changePct >= 0;
   const dp = q.dp ?? (q.key === 'BTC' ? 0 : q.key === 'DXY' ? 3 : 2);
   return (
     <div
       className={cn('flex min-w-[230px] flex-1 items-center justify-between gap-3 rounded border bg-panel px-3 py-2', q.volatilityAlert ? 'border-warn/60' : 'border-edge')}
-      title={`${q.source} · change basis: ${q.changeBasis || 'n/a'}${q.volatilityReason ? ' · ' + q.volatilityReason : ''}`}
+      title={`${q.marketClosed ? 'Market closed: last price shown · ' : ''}${q.source} · change basis: ${q.changeBasis || 'n/a'}${q.volatilityReason ? ' · ' + q.volatilityReason : ''}`}
     >
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
           <span className="font-mono text-[10px] font-bold tracking-[0.16em] text-slate-300">{q.label}</span>
-          <StatusPill status={q.status} />
+          <StatusPill status={q.marketClosed ? 'CLOSED' : q.status} />
           {q.volatilityAlert && (
             <span className="inline-flex items-center gap-0.5 rounded-sm border border-warn/60 bg-warn/10 px-1 py-px font-mono text-[9px] font-bold text-warn">
               <AlertTriangle className="h-2.5 w-2.5" /> VOL
