@@ -316,6 +316,16 @@ const KNOWN_ORGS: [RegExp, string][] = [
   [/\baustralian (taxation office|tax office)\b/i, 'Australian Taxation Office'],
 ];
 
+const SECTOR_PLURALS = new Set(
+  ('Groups Banks Lenders Retailers Businesses Companies Firms Agencies Departments Hospitals Clinics Insurers Telcos Telecoms Councils Schools Universities ' +
+    'Organisations Organizations Gangs Nations Governments States Ministers Officials Providers Vendors Suppliers Utilities Airlines Airports Ports Exchanges Brokers Platforms Apps Sites Websites').split(/\s+/),
+);
+const PLACE_ONLY = new Set(
+  ('singapore malaysia indonesia thailand vietnam philippines india pakistan china japan korea taiwan hongkong russia ukraine iran israel europe asia africa ' +
+    'america canada mexico brazil argentina chile uk britain england scotland wales ireland france germany italy spain portugal netherlands belgium switzerland austria ' +
+    'poland czechia sweden norway denmark finland nz zealand australia us usa').split(/\s+/),
+);
+
 export function extractOrg(title: string): string | null {
   const m = title.match(/claims attack on (.+?)(?: \([A-Z]{2}\))?$/);
   if (m) return m[1].trim();
@@ -343,6 +353,8 @@ export function extractOrg(title: string): string | null {
   flush();
   const name = best.join(' ').trim();
   if (name.length < 3) return null;
+  // A lone sector plural ("Banks", "Groups") or a bare country/region is a topic, not an organisation.
+  if (!name.includes(' ') && (SECTOR_PLURALS.has(name) || PLACE_ONLY.has(name.toLowerCase()))) return null;
   // "Tas government", "Tasmanian government" and "Tasmania's government" are one organisation.
   const state = AU_STATE[name.toLowerCase()];
   if (state && /\b(gov\w*|department|agency|health|police)\b/i.test(title)) return `${state} Government`;
