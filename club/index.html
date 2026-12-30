@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#F1EFEA">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -289,7 +289,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 </svg>
 
 <header class="top" id="hdr">
- <div class="wm"><img src="icon.svg" alt="">Bad Money Club</div>
+ <div class="wm"><img src="logo.png" alt="">Bad Money Club</div>
  <span class="live" id="live"><i></i><span id="liveT">Live</span></span>
  <div class="sp"></div>
  <button class="ibtn press" id="bell" aria-label="Alerts for your services"><svg class="ic" width="21" height="21"><use href="#i-bell"/></svg><span class="nb" id="nb" hidden></span></button>
@@ -538,7 +538,7 @@ function openStory(k){if(!D)return;if(k==='quiz'){S.stSeen.quiz=today();save();r
  const sl=storySlides();let ix=Math.max(0,sl.findIndex(s=>s.k===k));ST={sl,ix,t0:0,el:0,paused:false,raf:0};$('#st').classList.add('on');document.body.style.overflow='hidden';pushOv('st');showSlide()}
 function showSlide(){const s=ST.sl[ST.ix];S.stSeen[s.k]=today();save();
  $('#st').innerHTML=`<div class="stv ${s.bg}"><div class="bars">${ST.sl.map((_,j)=>`<i><b style="width:${j<ST.ix?100:0}%"></b></i>`).join('')}</div>
- <div class="sth"><img src="icon.svg" alt="">Bad Money Club<span style="opacity:.7;font-weight:500">· ${D?ago(D.generatedAt):''}</span><button data-sact="close" aria-label="Close">${ic('x',26)}</button></div>
+ <div class="sth"><img src="logo.png" alt="">Bad Money Club<span style="opacity:.7;font-weight:500">· ${D?ago(D.generatedAt):''}</span><button data-sact="close" aria-label="Close">${ic('x',26)}</button></div>
  <div class="stz"><div data-sact="prev"></div><div data-sact="next" style="flex:2"></div></div>
  <div class="stb">${s.h}</div><div class="stf">${s.f||''}</div></div>`;ST.el=0;ST.t0=performance.now();cancelAnimationFrame(ST.raf);tickStory()}
 function tickStory(){if(!ST)return;const now=performance.now();if(!ST.paused)ST.el+=now-ST.t0;ST.t0=now;const p=Math.min(1,ST.el/7000);const b=$$('#st .bars b')[ST.ix];if(b)b.style.width=p*100+'%';
@@ -707,7 +707,7 @@ function renderMe(){const C=country(),city=cityObj(),M=myMatchers(),L=window.BMC
   <a class="li" href="${KIT_URL}" target="_blank" rel="noopener">${ic('box',20)}<span>The Complete Blackout &amp; Cyber Survival Kit<small>The full guide</small></span>${ic('ext',18,'c')}</a>
   <a class="li" href="../monitor/" target="_blank" rel="noopener">${ic('globe',20)}<span>Full intelligence dashboard<small>The detailed desktop view</small></span>${ic('ext',18,'c')}</a></div>
  <div class="sect">About</div><div class="list"><div class="li" style="font-weight:400;font-size:14px;color:var(--sub);display:block">The Bad Money Club app reads public news, official cyber agency warnings and open data, and updates about every 5 minutes. Labels show how sure we are. Early reports and hacker claims can turn out to be wrong. No account, no tracking: your choices are stored only on this phone.</div></div>
- <p class="small" style="text-align:center;padding:16px">The Bad Money Club</p>`;
+ <p class="small" style="text-align:center;padding:16px"><a href="terms.html">Terms of Use</a> · <a href="privacy.html">Privacy</a><br>The Bad Money Club</p>`;
  const sw=$('#notifSw');sw.classList.toggle('on',!!S.notify&&('Notification'in window)&&Notification.permission==='granted');
  if(!('Notification'in window))$('#notifNote').textContent='On iPhone, add the app to your Home Screen first (Share → Add to Home Screen).';
  $('#notifRow').onclick=async()=>{if(!('Notification'in window)){toast('Add to Home Screen first');return}
@@ -742,7 +742,7 @@ async function notifyNew(){if(!S.notify||!('Notification'in window)||Notificatio
 /* ================= onboarding ================= */
 function onboard(step){const ob=$('#ob');ob.classList.add('on');document.body.style.overflow='hidden';ob.scrollTop=0;const prog=n=>`<div class="prog">${[0,1,2].map(i=>`<span class="${i<=n?'on':''}"></span>`).join('')}</div>`;
  const feat=(i,bg,t,d,ix)=>`<div class="feat" style="animation-delay:${ix*70}ms">${iconAv(i,bg)}<div><b>${t}</b><div class="small" style="font-size:14px">${d}</div></div></div>`;
- if(step===0){ob.innerHTML=`<div class="obw"><img src="icon.svg" alt="" style="width:68px;height:68px;border-radius:20px;margin-top:14px;box-shadow:var(--sh)">
+ if(step===0){ob.innerHTML=`<div class="obw"><img src="logo.png" alt="" style="width:68px;height:68px;border-radius:20px;margin-top:14px;box-shadow:var(--sh)">
   <h1>Know when something affects <em>you</em>.</h1><p class="lead">A calm, plain-English feed of what's happening, made for you.</p>
   ${feat('shield','#EA580C','Your services, watched','If your bank, phone company or favourite app is hacked or goes down, you\'ll know.',0)}
   ${feat('spark','#16A34A','A 60-second daily brief','Tap through today\'s picture like stories. Done before your coffee is.',1)}
