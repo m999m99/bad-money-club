@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Heads Up · The Bad Money Club</title>
+<meta name="description" content="Plain-English alerts when the services you use are hacked or go down, plus a calm daily read on world events.">
+<meta name="theme-color" content="#FBF8F3">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Heads Up">
+<link rel="stylesheet" href="../monitor/vendor/maplibre-gl-5.24.1/maplibre-gl.css">
+<style>
+:root{--bg:#FBF8F3;--card:#fff;--ink:#1C1B1F;--sub:#5E5A66;--line:#ECE6DC;--brand:#14532D;--brand2:#1F7A4D;--soft:#EEF6F0;
+ --ok:#1F7A4D;--okbg:#E7F4EC;--watch:#A16207;--watchbg:#FDF3D8;--high:#C2410C;--highbg:#FDE9DD;--sev:#B91C1C;--sevbg:#FDE2E2;
+ --r:18px;--sh:0 1px 2px rgba(28,27,31,.04),0 4px 16px rgba(28,27,31,.05)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--brand2)}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+header{position:sticky;top:0;z-index:5;background:rgba(251,248,243,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:calc(10px + env(safe-area-inset-top)) 0 10px;border-bottom:1px solid transparent}
+header.sc{border-bottom-color:var(--line)}
+.hrow{display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;border-radius:10px;flex:none}
+.htitle{font-weight:700;font-size:17px;letter-spacing:-.01em}
+.hsub{font-size:12.5px;color:var(--sub)}
+.hright{margin-left:auto;display:flex;gap:6px}
+.icbtn{border:1px solid var(--line);background:var(--card);border-radius:12px;width:38px;height:38px;display:grid;place-items:center}
+h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--sub);margin:22px 4px 8px;font-weight:650}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:16px;margin-bottom:12px}
+.hero{padding:18px}
+.lvl{display:inline-flex;align-items:center;gap:8px;font-weight:700;border-radius:999px;padding:6px 12px 6px 10px;font-size:15px}
+.dot{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
+.l0{color:var(--ok);background:var(--okbg)}.l1{color:var(--watch);background:var(--watchbg)}.l2{color:var(--high);background:var(--highbg)}.l3{color:var(--sev);background:var(--sevbg)}
+.big{font-size:22px;font-weight:700;letter-spacing:-.015em;margin:12px 0 4px;line-height:1.25}
+.muted{color:var(--sub);font-size:14px}
+.small{font-size:12.5px;color:var(--sub)}
+.why{margin:10px 0 0;padding:0;list-style:none}
+.why li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:15px}
+.why li i{font-style:normal;width:22px;text-align:center;flex:none}
+.meter{height:8px;border-radius:99px;background:linear-gradient(90deg,#4CAF7A,#E9B949 45%,#EA8A3C 70%,#D9534F);position:relative;margin:14px 0 4px}
+.meter b{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--ink);transform:translate(-50%,-50%)}
+.mscale{display:flex;justify-content:space-between;font-size:11px;color:var(--sub)}
+.you{display:flex;gap:14px;align-items:center}
+.you .badge{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;flex:none}
+.row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0;padding-top:2px}
+.row .em{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;font-size:18px;background:var(--soft)}
+.row .t{font-weight:600;font-size:15.5px;line-height:1.3}
+.row .m{font-size:13px;color:var(--sub);margin-top:3px}
+.tap{width:100%;text-align:left;background:none;border:0;padding:0;display:block}
+.tap.row{display:flex;padding:12px 0}.tap.row:first-child{padding-top:2px}
+.nb[hidden]{display:none}
+.pill{display:inline-block;font-size:11.5px;font-weight:650;border-radius:999px;padding:2px 8px;vertical-align:1px}
+.p-conf{background:#E3F1E8;color:#17643D}.p-rep{background:#E6EEF9;color:#1E4E8C}.p-claim{background:#FCEBD7;color:#9A4A06}.p-early{background:#EFEDF2;color:#5E5A66}.p-you{background:var(--ink);color:#fff}
+.cta{display:flex;align-items:center;gap:12px;background:var(--brand);color:#fff;border-radius:var(--r);padding:16px;text-decoration:none;margin-bottom:12px}
+.cta .t{font-weight:700}.cta .m{font-size:13px;opacity:.85}
+.cta .ar{margin-left:auto;font-size:22px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:13px 18px;font-weight:650;background:var(--brand);color:#fff;text-decoration:none;font-size:15.5px}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.block{width:100%}
+.seg{display:flex;background:#F1ECE3;border-radius:12px;padding:3px;margin:4px 0 12px}
+.seg button{flex:1;border:0;background:none;border-radius:10px;padding:8px;font-weight:600;font-size:14px;color:var(--sub)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav .in{max-width:560px;margin:0 auto;display:flex}
+nav button{flex:1;border:0;background:none;padding:9px 0 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;font-weight:600;color:#8A8592;position:relative}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--brand)}
+nav .nb{position:absolute;top:4px;left:calc(50% + 6px);background:var(--sev);color:#fff;font-size:10.5px;border-radius:9px;min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center}
+.view{display:none}.view.on{display:block}
+#map{height:calc(100vh - 210px);height:calc(100dvh - 210px);min-height:340px;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:#E9F0F3}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 2px;font-size:13px;color:var(--sub)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.mpin{width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3);cursor:pointer}
+.home{width:18px;height:18px;border-radius:50%;background:var(--brand);border:3px solid #fff;box-shadow:0 0 0 6px rgba(20,83,45,.18)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 13px;font-size:14px;font-weight:550}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.chip.on::before{content:"✓ "}
+.catt{font-weight:650;font-size:14px;margin:16px 2px 8px}
+select,input[type=text],input[type=search]{width:100%;font:inherit;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;color:var(--ink)}
+label.fl{display:block;font-weight:600;font-size:14px;margin:14px 2px 6px}
+.toggle{display:flex;align-items:center;gap:12px;padding:12px 0}
+.toggle .sw{margin-left:auto;width:50px;height:30px;border-radius:99px;background:#D9D4CB;position:relative;border:0;flex:none;transition:.2s}
+.toggle .sw::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:.2s}
+.toggle .sw.on{background:var(--brand2)}.toggle .sw.on::after{left:23px}
+.scrim{position:fixed;inset:0;background:rgba(20,18,24,.38);z-index:20;opacity:0;pointer-events:none;transition:.2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:22px 22px 0 0;max-height:88vh;max-height:88dvh;overflow:auto;transform:translateY(105%);transition:transform .25s ease;padding:8px 0 calc(24px + env(safe-area-inset-bottom))}
+.sheet.on{transform:none}
+.sheet .grab{width:40px;height:5px;border-radius:9px;background:#D7D1C7;margin:4px auto 10px}
+.sheet h3{font-size:21px;line-height:1.25;margin:6px 0 8px;letter-spacing:-.01em}
+.steps{counter-reset:s;list-style:none;padding:0;margin:8px 0 0}
+.steps li{counter-increment:s;position:relative;padding:10px 0 10px 40px;border-top:1px solid var(--line);font-size:15px}
+.steps li:first-child{border-top:0}
+.steps li::before{content:counter(s);position:absolute;left:0;top:9px;width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+.src a{display:block;padding:9px 0;border-top:1px solid var(--line);font-size:14px;text-decoration:none}
+.src a:first-child{border-top:0}
+.empty{text-align:center;padding:26px 10px;color:var(--sub)}
+.empty .e{font-size:34px;margin-bottom:6px}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;z-index:30;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.ob{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;padding:calc(20px + env(safe-area-inset-top)) 0 calc(28px + env(safe-area-inset-bottom))}
+.ob .wrap{max-width:520px}
+.ob h1{font-size:28px;line-height:1.15;letter-spacing:-.02em;margin:18px 0 10px}
+.ob .lead{font-size:17px;color:var(--sub)}
+.ob .feat{display:flex;gap:12px;align-items:flex-start;margin:14px 0;font-size:15.5px}
+.ob .feat i{font-style:normal;font-size:22px;width:30px;flex:none}
+.prog{display:flex;gap:6px;margin:6px 0 4px}.prog span{flex:1;height:4px;border-radius:9px;background:#E4DED3}.prog span.on{background:var(--brand)}
+.obfoot{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding-top:22px}
+.stale{background:var(--watchbg);color:var(--watch);border-radius:12px;padding:10px 12px;font-size:13.5px;margin:10px 0;display:none}
+.skel{height:14px;border-radius:7px;background:linear-gradient(90deg,#EFEAE2,#F7F3EC,#EFEAE2);background-size:200% 100%;animation:sk 1.2s infinite;margin:8px 0}
+@keyframes sk{to{background-position:-200% 0}}
+.foot{text-align:center;font-size:12px;color:var(--sub);margin:22px 0 8px;line-height:1.6}
+.maplibregl-ctrl-attrib{font-size:10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header id="hdr"><div class="wrap hrow">
+ <img class="logo" src="icon.svg" alt="">
+ <div><div class="htitle">Heads Up</div><div class="hsub" id="updated">Loading…</div></div>
+ <div class="hright"><button class="icbtn" id="refresh" aria-label="Refresh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 4v5h-5"/></svg></button></div>
+</div></header>
+
+<main class="wrap">
+ <div class="stale" id="stale"></div>
+
+ <!-- TODAY -->
+ <section class="view on" id="v-today">
+  <div class="card hero" id="heroCard"><div class="skel" style="width:40%"></div><div class="skel"></div><div class="skel" style="width:70%"></div></div>
+  <button class="tap card" id="youCard"></button>
+  <div id="nearWrap"></div>
+  <h2>Worth knowing today</h2>
+  <div class="card" id="topList"><div class="skel"></div><div class="skel"></div></div>
+  <h2 id="offH">Official warnings</h2>
+  <div class="card" id="offList"></div>
+  <a class="cta" href="https://thebadmoneyclub.gumroad.com/l/hleecq" target="_blank" rel="noopener">
+   <span style="font-size:26px">📋</span><span><div class="t">Get your free 72-hour checklist</div><div class="m">Cash, power, water, scams: the basics on 6 pages.</div></span><span class="ar">›</span></a>
+ </section>
+
+ <!-- ALERTS -->
+ <section class="view" id="v-alerts">
+  <h2 style="margin-top:14px">Cyber attacks, breaches &amp; outages</h2>
+  <div class="seg" id="scope"><button data-s="mine" class="on">My services</button><button data-s="country">My country</button><button data-s="all">Everywhere</button></div>
+  <div id="alertList"></div>
+  <p class="small" style="margin:4px 4px 0">Last 14 days. <b>Confirmed</b> = the organisation said so. <b>Reported</b> = trusted media reported it. <b>Early report</b> and <b>Hacker claim</b> = not confirmed yet.</p>
+ </section>
+
+ <!-- WORLD -->
+ <section class="view" id="v-world">
+  <h2 style="margin-top:14px">The world in the last 24 hours</h2>
+  <div id="map"></div>
+  <div class="legend"><span><i style="background:#D9534F"></i>Conflict &amp; unrest</span><span><i style="background:#7C3AED"></i>Cyber</span><span><i style="background:#E8A317"></i>Shipping lanes</span><span><i style="background:#2563EB"></i>Outages</span><span><i style="background:var(--brand)"></i>You</span></div>
+  <p class="small" style="margin:0 4px">Each dot sits on the town or city the story names. Stories that only name a country are in the list below instead. Tap a dot to read the story.</p>
+  <h2>Big headlines</h2>
+  <div class="card" id="worldList"></div>
+ </section>
+
+ <!-- ME -->
+ <section class="view" id="v-me">
+  <h2 style="margin-top:14px">My watchlist</h2>
+  <div class="card">
+   <div class="muted" style="margin-bottom:4px">Tick the companies and services you use. You'll get a heads-up when one of them is hacked, leaks data or goes down.</div>
+   <input type="search" id="svcSearch" placeholder="Search, e.g. Telstra, Medibank, Gmail" aria-label="Search services">
+   <div id="svcPick"></div>
+   <label class="fl" for="customSvc">Not listed? Add your own</label>
+   <div style="display:flex;gap:8px"><input type="text" id="customSvc" placeholder="e.g. Latitude Financial"><button class="btn" id="addCustom" style="flex:none">Add</button></div>
+   <div class="chips" id="customChips" style="margin-top:10px"></div>
+  </div>
+  <h2>Where I live</h2>
+  <div class="card">
+   <label class="fl" for="cSel" style="margin-top:0">Country</label><select id="cSel"></select>
+   <label class="fl" for="citySel">Nearest city</label><select id="citySel"></select>
+   <div class="small" style="margin-top:8px">Used to show events within 250 km of you. It never leaves your phone.</div>
+  </div>
+  <h2>Notifications</h2>
+  <div class="card">
+   <div class="toggle"><div><div style="font-weight:600">Alert me about my services</div><div class="small" id="notifNote">A notification when something new hits your watchlist.</div></div><button class="sw" id="notifSw" aria-label="Notifications"></button></div>
+  </div>
+  <h2>Get prepared</h2>
+  <a class="cta" href="https://thebadmoneyclub.gumroad.com/l/hleecq" target="_blank" rel="noopener"><span style="font-size:24px">📋</span><span><div class="t">Free 72-hour checklist</div><div class="m">The essentials for when the power, phones or banks go down.</div></span><span class="ar">›</span></a>
+  <a class="cta" style="background:#2B2730" href="https://thebadmoneyclub.gumroad.com/l/hrwsur" target="_blank" rel="noopener"><span style="font-size:24px">🧰</span><span><div class="t">The Complete Survival Kit</div><div class="m">27-page Playbook + 5 printables, including the Cyber Lockdown Checklist.</div></span><span class="ar">›</span></a>
+  <h2>About</h2>
+  <div class="card small" style="font-size:13.5px;line-height:1.55">
+   <p style="margin-top:0"><b>Where this comes from.</b> Public news and official sources (government cyber agencies, Reuters/AP, BBC, Al Jazeera, specialist security sites and the GDELT global events database), checked automatically every few minutes. Nothing here is made up: every item links to its source.</p>
+   <p><b>How sure we are.</b> Each item is labelled Confirmed, Reported, Early report or Hacker claim. Early reports can turn out to be wrong.</p>
+   <p><b>Your privacy.</b> Your watchlist and city are stored only on this device. No account, no tracking.</p>
+   <p style="margin-bottom:0"><b>General information only</b>, not professional, legal, financial or emergency advice. In an emergency, follow your local emergency services.</p>
+  </div>
+  <button class="btn ghost block" id="redo" style="margin-top:4px">Start setup again</button>
+ </section>
+
+ <div class="foot">Heads Up by <b>The Bad Money Club</b><br>Prepare so you never have to panic.</div>
+</main>
+
+<nav><div class="in">
+ <button data-v="today" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Today</button>
+ <button data-v="alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Alerts<span class="nb" id="nb" hidden></span></button>
+ <button data-v="world"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>World</button>
+ <button data-v="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>My stuff</button>
+</div></nav>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div class="wrap" id="sheetBody"></div></div>
+<div class="toast" id="toast"></div>
+<div class="ob" id="ob" hidden></div>
+
+<script src="services.js"></script>
+<script src="cities.js"></script>
+<script src="../monitor/vendor/maplibre-gl-5.24.1/maplibre-gl.js" defer></script>
+<script>
+'use strict';
+/* ---------- config ---------- */
+const DATA_URL=new URLSearchParams(location.search).get('data')||'https://raw.githubusercontent.com/m999m99/'+((location.hostname==='m999m99.github.io'&&location.pathname.split('/')[1])||'bad-money-club')+'/monitor-data/data.json';
+const COUNTRIES={AU:{name:'Australia',flag:'🇦🇺',agency:'ACSC',report:['Scamwatch','https://www.scamwatch.gov.au/report-a-scam'],id:['IDCARE','https://www.idcare.org/'],cyber:['ReportCyber','https://www.cyber.gov.au/report-and-recover']},
+ NZ:{name:'New Zealand',flag:'🇳🇿',agency:'NCSC NZ',report:['Netsafe','https://netsafe.org.nz/'],id:['IDCARE','https://www.idcare.org/'],cyber:['Own Your Online','https://www.ownyouronline.govt.nz/']},
+ GB:{name:'United Kingdom',flag:'🇬🇧',agency:'NCSC UK',report:['Report Fraud','https://www.reportfraud.police.uk/'],id:['Cifas','https://www.cifas.org.uk/'],cyber:['NCSC','https://www.ncsc.gov.uk/']},
+ US:{name:'United States',flag:'🇺🇸',agency:'CISA',report:['ReportFraud.ftc.gov','https://reportfraud.ftc.gov/'],id:['IdentityTheft.gov','https://www.identitytheft.gov/'],cyber:['CISA','https://www.cisa.gov/']},
+ CA:{name:'Canada',flag:'🇨🇦',agency:'Canadian Centre for Cyber Security',report:['Canadian Anti-Fraud Centre','https://antifraudcentre-centreantifraude.ca/'],id:['Canadian Anti-Fraud Centre','https://antifraudcentre-centreantifraude.ca/'],cyber:['Get Cyber Safe','https://www.getcybersafe.gc.ca/']}};
+const AGENCY_SRC={AU:'ACSC (via Google News)',GB:'NCSC UK',US:'CISA Advisories'};
+const LEVELS=[['Calm','l0','Things look about normal for this time of the month.'],['Watchful','l1','A bit busier than usual. Nothing you need to act on.'],['Heightened','l2','More going on than usual. A good day to check your basics.'],['Severe','l3','Unusually serious activity. Check your services and plans.']];
+const TIER={CONFIRMED:['Confirmed','p-conf','The organisation itself has confirmed it.'],REPORTED:['Reported','p-rep','Reported by trusted news or an official source, not yet confirmed by the organisation.'],CLAIMED:['Hacker claim','p-claim','A hacking group says it did this. Not confirmed, and these claims are sometimes false.'],UNVERIFIED:['Early report','p-early','First reports only. Details may change or turn out to be wrong.']};
+
+/* ---------- state ---------- */
+const store={get(k,d){try{const v=localStorage.getItem('hu_'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('hu_'+k,JSON.stringify(v))}catch{}}};
+let S=Object.assign({country:'AU',city:null,services:[],custom:[],notify:false,notified:[],seen:[],onboarded:false},store.get('s',{}));
+const save=()=>store.set('s',S);
+let D=null,view='today',scope='mine',map=null,mapReady=false,markers=[];
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'#';
+function ago(t){const m=(Date.now()-Date.parse(t))/6e4;if(!isFinite(m))return'';if(m<1)return'just now';if(m<60)return Math.round(m)+' min ago';const h=m/60;if(h<24)return Math.round(h)+' h ago';const d=h/24;return d<2?'yesterday':Math.round(d)+' days ago'}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+function km(a,b,c,d){const R=6371,r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function splitTop(src){const out=[];let d=0,cur='';for(let i=0;i<src.length;i++){const c=src[i];if(c==='\\'){cur+=c+src[++i];continue}if(c==='(')d++;if(c===')')d--;if(c==='|'&&d===0){out.push(cur);cur='';continue}cur+=c}out.push(cur);return out}
+function matcher(src){const rs=splitTop(src).map(p=>p[0]==='='?new RegExp(p.slice(1)):new RegExp(p,'i'));return t=>rs.some(r=>r.test(t))}
+const SVC=window.BMC_SERVICES;
+function catalog(cc){return[...(SVC[cc]||[]),...SVC.ALL]}
+function allServices(){const m=new Map();for(const cc of Object.keys(SVC))if(cc!=='CATS')for(const s of SVC[cc])m.set(s[0],s);return m}
+const SVC_BY_ID=allServices();
+function myMatchers(){const out=[];for(const id of S.services){const s=SVC_BY_ID.get(id);if(s)out.push({id,name:s[1],test:matcher(s[3])})}
+ for(const c of S.custom){const e=c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');out.push({id:'c:'+c,name:c,test:matcher('\\b'+e+'\\b')})}return out}
+function cityObj(){const L=(window.BMC_CITIES[S.country]||[]);const c=L.find(x=>x[0]===S.city);return c?{name:c[0],lat:c[1],lng:c[2]}:null}
+
+/* ---------- incident helpers ---------- */
+function incWhen(i){return i.updatedAt||i.firstPublishedAt}
+function recent(i,days){return Date.now()-Date.parse(incWhen(i))<days*864e5}
+// Only the incident's own headline and organisation count: a side mention in one related article doesn't.
+function matchesFor(i,M){const t=[i.headline,i.organisation].filter(Boolean).join(' \n ');return M.filter(m=>m.test(t)).map(m=>m.name)}
+function plainHeadline(h){return String(h||'').replace(/^[A-Z]{2}:\s*/,'')}
+function typeEmoji(t){return{'Data breach':'🔓','Ransomware':'🔒','Outage / disruption':'📵','Nation-state operation':'🛰️','Exploited vulnerability':'🩹','Supply-chain compromise':'🔗'}[t]||'🛡️'}
+function plainType(t){return{'Data breach':'Data breach','Ransomware':'Ransomware attack','Outage / disruption':'Outage','Nation-state operation':'State-backed hacking','Exploited vulnerability':'Security hole being used','Supply-chain compromise':'Supplier hack','Cyber incident':'Cyber attack'}[t]||'Cyber attack'}
+function steps(i){const o0=i.organisation&&i.organisation.length<40?i.organisation:null;const o=o0||'this company';const os=o0?(/s$/i.test(o0)?o0+'’':o0+'’s'):'the company’s';const C=COUNTRIES[S.country]||COUNTRIES.AU;
+ switch(i.type){
+ case'Data breach':return[`Expect scam texts, emails and calls pretending to be ${esc(o)}. They may use your real name or details. Don't click links; go to the official app or website yourself.`,`Change your ${o0?esc(o0)+' ':''}password. If you used the same password anywhere else, change those too, and turn on two-step login.`,`Keep an eye on your bank statements. If ID documents were taken, get free help from <a href="${C.id[1]}" target="_blank" rel="noopener">${C.id[0]}</a>.`];
+ case'Ransomware':case'Cyber incident':case'Supply-chain compromise':return[`Expect delays or services being offline for a while. Have a backup way to pay or get in touch.`,`Be wary of messages "about the attack" asking you to click, pay or confirm details. Scammers jump on these.`,`If ${esc(o)} later says data was taken, change your password and watch for scams.`];
+ case'Outage / disruption':return[`Check ${esc(os)} official website or social accounts for updates, not random messages.`,`Keep a little cash and a second way to pay, in case cards or apps go down for a while.`,`Never call a number from a text offering to "fix" your account. Outages bring out scammers.`];
+ default:return[`Update your phone, computer and apps, and switch on automatic updates.`,`Use a different password for each important account, and turn on two-step login.`,`Report scams to <a href="${C.report[1]}" target="_blank" rel="noopener">${C.report[0]}</a>.`]}}
+
+/* ---------- risk level (conflict, shipping, cyber vs the last 30 days; markets left out) ---------- */
+function risk(){const c=D&&D.correlation;if(!c)return null;const g=k=>(c.components.find(x=>x.key===k)||{}).value;
+ const v=g('velocity'),h=g('hormuz'),cy=g('cyber');if([v,h,cy].some(x=>typeof x!=='number'))return null;
+ const score=Math.round((.3*v+.25*h+.2*cy)/.75);const lvl=score<40?0:score<60?1:score<80?2:3;
+ const why=[];const add=(val,e,txt)=>{if(val>=60)why.push([val,e,txt])};
+ add(v,'🌍',`More conflict and unrest in the news than on ${v}% of days this month.`);
+ add(h,'🚢',`Tension around Middle East shipping lanes. These can push up fuel prices.`);
+ add(cy,'🛡️',`A rise in serious cyber attacks. Worth checking your passwords and updates.`);
+ why.sort((a,b)=>b[0]-a[0]);return{score,lvl,why,cal:c.calibration&&c.calibration.mode==='percentile'}}
+
+/* ---------- render: TODAY ---------- */
+function renderToday(){const r=risk();const C=COUNTRIES[S.country]||COUNTRIES.AU;
+ if(r){const L=LEVELS[r.lvl];const greet=(()=>{const h=new Date().getHours();return h<12?'Good morning':h<18?'Good afternoon':'Good evening'})();
+  $('#heroCard').innerHTML=`<div class="small">${greet}. Today's world picture</div><div style="margin-top:8px"><span class="lvl ${L[1]}"><span class="dot"></span>${L[0]}</span></div>
+  <div class="big">${L[2]}</div>
+  <div class="meter" aria-hidden="true"><b style="left:${Math.min(97,Math.max(3,r.score))}%"></b></div><div class="mscale"><span>Calm</span><span>Watchful</span><span>Heightened</span><span>Severe</span></div>
+  ${r.why.length?`<ul class="why">${r.why.map(w=>`<li><i>${w[1]}</i><span>${esc(w[2])}</span></li>`).join('')}</ul>`:`<ul class="why"><li><i>✅</i><span>No area is unusually busy compared with the last 30 days.</span></li></ul>`}
+  <div class="small" style="margin-top:8px">${r.cal?'Compared with the last 30 days of conflict, shipping and cyber activity.':'Early estimate while history builds up.'}</div>`}
+ else $('#heroCard').innerHTML='<div class="muted">World picture unavailable right now.</div>';
+ // For you
+ const M=myMatchers(),hits=mine();
+ const you=$('#youCard');
+ if(!M.length){you.innerHTML=`<div class="you"><div class="badge" style="background:var(--soft)">➕</div><div><div style="font-weight:700">Add the services you use</div><div class="muted">Your bank, phone company, health fund… We'll tell you if one is hit.</div></div></div>`;you.onclick=()=>go('me')}
+ else if(!hits.length){you.innerHTML=`<div class="you"><div class="badge" style="background:var(--okbg)">✅</div><div><div style="font-weight:700">All clear for your ${M.length} service${M.length>1?'s':''}</div><div class="muted">Nothing reported about them in the last 14 days.</div></div></div>`;you.onclick=()=>go('me')}
+ else{const conf=hits.filter(h=>h.i.tier==='CONFIRMED'||h.i.tier==='REPORTED').length;you.innerHTML=`<div class="you"><div class="badge" style="background:${conf?'var(--highbg)':'var(--watchbg)'}">⚠️</div><div><div style="font-weight:700">${hits.length} heads-up${hits.length>1?'s':''} for your services</div><div class="muted">${esc([...new Set(hits.flatMap(h=>h.who))].slice(0,3).join(', '))}. Tap to see what to do.</div></div></div>`;you.onclick=()=>{scope='mine';go('alerts')}}
+ // Near you
+ const city=cityObj();const nw=$('#nearWrap');
+ if(city){const near=nearEvents(city);nw.innerHTML=`<h2>Near ${esc(city.name)}</h2><div class="card">${near.length?near.slice(0,3).map(e=>evRow(e,city)).join(''):`<div class="row"><div class="em" style="background:var(--okbg)">🏡</div><div><div class="t">Nothing reported within 250 km in the last 24 hours</div><div class="m">We check conflict, cyber, outage and shipping events.</div></div></div>`}</div>`;bindRows(nw)}
+ else nw.innerHTML='';
+ // Worth knowing: top confirmed/reported incidents in my country, then the biggest world headlines
+ const inc=(D.intel.incidents||[]).filter(i=>i.country===C.name&&recent(i,3)&&(i.tier==='CONFIRMED'||i.tier==='REPORTED')).sort((a,b)=>b.priority-a.priority).slice(0,3);
+ const world=bigNews().slice(0,Math.max(2,5-inc.length));
+ $('#topList').innerHTML=(inc.map(incRow).join('')+world.map(newsRow).join(''))||'<div class="empty"><div class="e">☕</div>A quiet day.</div>';bindRows($('#topList'));
+ // Official warnings from my country's cyber agency
+ const src=AGENCY_SRC[S.country];const off=src?(D.news.items||[]).filter(n=>n.source===src&&Date.now()-Date.parse(n.publishedAt)<7*864e5&&cleanOff(n.title).length>=15).slice(0,3):[];
+ $('#offH').style.display=$('#offList').style.display=off.length?'':'none';
+ $('#offList').innerHTML=off.map(n=>({...n,title:cleanOff(n.title)})).filter(n=>n.title.length>=15).map(n=>`<div class="row"><div class="em">🏛️</div><div><a class="t" style="color:inherit;text-decoration:none" href="${esc(safeUrl(n.link))}" target="_blank" rel="noopener">${esc(n.title)}</a><div class="m">${esc(C.agency)} · ${ago(n.publishedAt)}</div></div></div>`).join('')}
+
+function cleanOff(t){return String(t||'').replace(/\s*[|\-–]\s*(cyber\.gov\.au|Cyber\.gov\.au|ACSC|NCSC|CISA)\s*$/i,'').replace(/^\s*[-–|]\s*/,'').trim()}
+function mine(){const M=myMatchers();if(!M.length||!D)return[];return(D.intel.incidents||[]).filter(i=>recent(i,14)).map(i=>({i,who:matchesFor(i,M)})).filter(x=>x.who.length).sort((a,b)=>Date.parse(incWhen(b.i))-Date.parse(incWhen(a.i)))}
+function bigNews(){const cut=Date.now()-24*36e5;return(D.news.items||[]).filter(n=>(n.source==='BBC World'||n.source==='Al Jazeera')&&Date.parse(n.publishedAt)>cut&&!/live:|podcast|quiz|in pictures|sport/i.test(n.title)).sort((a,b)=>Date.parse(b.publishedAt)-Date.parse(a.publishedAt))}
+function nearEvents(city){const cut=Date.now()-24*36e5;return(D.events.events||[]).filter(e=>e.geoPrecision==='city'&&e.source!=='CISA KEV'&&Date.parse(e.timestamp)>cut&&km(city.lat,city.lng,e.lat,e.lng)<=250).sort((a,b)=>Date.parse(b.timestamp)-Date.parse(a.timestamp))}
+const CAT={GEOPOLITICAL:['Conflict & unrest','⚠️','#D9534F'],CYBER:['Cyber','🛡️','#7C3AED'],MARITIME_HORMUZ:['Shipping','🚢','#E8A317'],AI_INFRA:['Outage','📵','#2563EB']};
+function evTitle(e){return String(e.title||'').replace(/\s+—\s+.*$/,'')}
+function evRow(e,city){const c=CAT[e.category]||CAT.GEOPOLITICAL;const d=city?Math.round(km(city.lat,city.lng,e.lat,e.lng))+' km away · ':'';return`<button class="tap row" data-ev="${esc(e.id)}"><div class="em">${c[1]}</div><div><div class="t">${esc(evTitle(e))}</div><div class="m">${c[0]} · ${d}${ago(e.timestamp)}</div></div></button>`}
+function incRow(i){const t=TIER[i.tier]||TIER.UNVERIFIED;const who=matchesFor(i,myMatchers());return`<button class="tap row" data-inc="${esc(i.id)}"><div class="em">${typeEmoji(i.type)}</div><div><div class="t">${esc(plainHeadline(i.headline))}</div><div class="m"><span class="pill ${t[1]}">${t[0]}</span> ${who.length?'<span class="pill p-you">You use this</span> ':''}${esc(plainType(i.type))}${i.country?' · '+esc(i.country):''} · ${ago(incWhen(i))}</div></div></button>`}
+function newsRow(n){return`<a class="tap row" style="text-decoration:none;color:inherit" href="${esc(safeUrl(n.link))}" target="_blank" rel="noopener"><div class="em">🌍</div><div><div class="t">${esc(n.title)}</div><div class="m">${esc(n.source)} · ${ago(n.publishedAt)}</div></div></a>`}
+function bindRows(root){root.querySelectorAll('[data-inc]').forEach(b=>b.onclick=()=>openInc(b.dataset.inc));root.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>openEv(b.dataset.ev))}
+
+/* ---------- render: ALERTS ---------- */
+function renderAlerts(){$$('#scope button').forEach(b=>b.classList.toggle('on',b.dataset.s===scope));const C=COUNTRIES[S.country]||COUNTRIES.AU;let list;
+ if(scope==='mine'){if(!myMatchers().length){$('#alertList').innerHTML=`<div class="card empty"><div class="e">➕</div><div style="font-weight:650;color:var(--ink)">Add the services you use</div><div style="margin:6px 0 14px">We'll show anything that affects them here.</div><button class="btn" onclick="go('me')">Choose my services</button></div>`;return}
+  list=mine().map(x=>x.i);if(!list.length){$('#alertList').innerHTML=`<div class="card empty"><div class="e">✅</div><div style="font-weight:650;color:var(--ink)">All clear</div>Nothing about your services in the last 14 days.</div>`;return}}
+ else list=(D.intel.incidents||[]).filter(i=>recent(i,14)&&(scope==='all'||i.country===C.name));
+ const rank={CONFIRMED:0,REPORTED:1,CLAIMED:2,UNVERIFIED:3};
+ if(scope!=='mine')list=list.sort((a,b)=>(rank[a.tier]-rank[b.tier])||(b.priority-a.priority)).slice(0,60);
+ const solid=list.filter(i=>i.tier==='CONFIRMED'||i.tier==='REPORTED'),soft=list.filter(i=>!(i.tier==='CONFIRMED'||i.tier==='REPORTED'));
+ let h='';if(solid.length)h+=`<div class="card">${solid.map(incRow).join('')}</div>`;
+ if(soft.length)h+=`<h2>Early reports &amp; hacker claims</h2><div class="card">${soft.map(incRow).join('')}</div>`;
+ $('#alertList').innerHTML=h||'<div class="card empty"><div class="e">✅</div>Nothing in the last 14 days.</div>';bindRows($('#alertList'));
+ S.seen=[...new Set([...S.seen,...mine().map(x=>x.i.id)])].slice(-400);save();badge()}
+function badge(){const n=mine().filter(x=>!S.seen.includes(x.i.id)).length;const b=$('#nb');b.hidden=!n;b.textContent=n>9?'9+':n}
+
+/* ---------- render: WORLD ---------- */
+function renderWorld(){$('#worldList').innerHTML=bigNews().slice(0,8).map(newsRow).join('')||'<div class="empty">No headlines right now.</div>';initMap()}
+async function initMap(){if(map){map.resize();syncPins();return}if(!window.maplibregl){setTimeout(initMap,200);return}
+ let world=null;try{world=await(await fetch('../monitor/world.json')).json()}catch{}
+ const sources={},layers=[{id:'bg',type:'background',paint:{'background-color':'#E3EDF2'}}];
+ if(world&&world.land){sources.land={type:'geojson',data:world.land};layers.push({id:'land',type:'fill',source:'land',paint:{'fill-color':'#F7F3EA','fill-outline-color':'#D8D0C2'}})}
+ const city=cityObj();
+ map=new maplibregl.Map({container:'map',style:{version:8,sources,layers},center:city?[city.lng,city.lat]:[60,20],zoom:city?2.2:1,minZoom:.6,attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false});
+ map.touchZoomRotate.disableRotation();map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+ map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'Map: Natural Earth'}));
+ map.on('load',()=>{mapReady=true;syncPins()})}
+function syncPins(){if(!mapReady||!D)return;markers.forEach(m=>m.remove());markers=[];const cut=Date.now()-24*36e5;
+ // Only stories pinned to a named city: country-level ones would sit misleadingly in the middle of a country.
+ const ev=(D.events.events||[]).filter(e=>e.source!=='CISA KEV'&&e.geoPrecision==='city'&&Date.parse(e.timestamp)>cut).sort((a,b)=>a.severity-b.severity);
+ for(const e of ev){const c=CAT[e.category]||CAT.GEOPOLITICAL;const el=document.createElement('button');el.className='mpin';el.style.background=c[2];el.setAttribute('aria-label',evTitle(e));el.onclick=ev2=>{ev2.stopPropagation();openEv(e.id)};markers.push(new maplibregl.Marker({element:el}).setLngLat([e.lng,e.lat]).addTo(map))}
+ const city=cityObj();if(city){const el=document.createElement('div');el.className='home';el.title='You';markers.push(new maplibregl.Marker({element:el}).setLngLat([city.lng,city.lat]).addTo(map))}}
+
+/* ---------- render: ME ---------- */
+function renderMe(){const cs=$('#cSel');cs.innerHTML=Object.entries(COUNTRIES).map(([k,c])=>`<option value="${k}"${k===S.country?' selected':''}>${c.flag} ${c.name}</option>`).join('');
+ const L=window.BMC_CITIES[S.country]||[];$('#citySel').innerHTML='<option value="">Not listed / skip</option>'+L.map(c=>`<option${c[0]===S.city?' selected':''}>${esc(c[0])}</option>`).join('');
+ svcPicker($('#svcPick'),$('#svcSearch').value);
+ $('#customChips').innerHTML=S.custom.map(c=>`<button class="chip on" data-rm="${esc(c)}" title="Remove">${esc(c)} ✕</button>`).join('');
+ $$('#customChips [data-rm]').forEach(b=>b.onclick=()=>{S.custom=S.custom.filter(x=>x!==b.dataset.rm);save();renderMe();refreshAll()});
+ $('#notifSw').classList.toggle('on',!!S.notify&&('Notification'in window)&&Notification.permission==='granted');
+ if(!('Notification'in window))$('#notifNote').textContent='Your browser can\'t show notifications. On iPhone, add Heads Up to your Home Screen first (Share → Add to Home Screen).'}
+function svcPicker(root,q){q=(q||'').trim().toLowerCase();const items=catalog(S.country).filter(s=>!q||s[1].toLowerCase().includes(q));
+ const by={};for(const s of items)(by[s[2]]=by[s[2]]||[]).push(s);
+ root.innerHTML=SVC.CATS.filter(c=>by[c]).map(c=>`<div class="catt">${esc(c)}</div><div class="chips">${by[c].map(s=>`<button class="chip${S.services.includes(s[0])?' on':''}" data-svc="${s[0]}">${esc(s[1])}</button>`).join('')}</div>`).join('')||'<div class="small" style="margin-top:10px">No match. Add it below as your own.</div>';
+ root.querySelectorAll('[data-svc]').forEach(b=>b.onclick=()=>{const id=b.dataset.svc;S.services=S.services.includes(id)?S.services.filter(x=>x!==id):[...S.services,id];b.classList.toggle('on');save();if(!$('#ob').hidden)return;refreshAll(true)})}
+
+/* ---------- sheets ---------- */
+function openSheet(html){$('#sheetBody').innerHTML=html;$('#sheet').scrollTop=0;$('#sheet').classList.add('on');$('#scrim').classList.add('on');if(!history.state||!history.state.sheet)history.pushState({sheet:1},'')}
+function closeSheet(fromPop){if(!$('#sheet').classList.contains('on'))return;$('#sheet').classList.remove('on');$('#scrim').classList.remove('on');if(!fromPop&&history.state&&history.state.sheet)history.back()}
+$('#scrim').onclick=()=>closeSheet();addEventListener('popstate',()=>closeSheet(true));
+function openInc(id){const i=(D.intel.incidents||[]).find(x=>x.id===id);if(!i)return;const t=TIER[i.tier]||TIER.UNVERIFIED;const who=matchesFor(i,myMatchers());
+ const figs=(i.confirmedFigures&&i.confirmedFigures.length?i.confirmedFigures:[]).slice(0,2);
+ openSheet(`<div><span class="pill ${t[1]}">${t[0]}</span> ${who.length?'<span class="pill p-you">On your watchlist</span>':''}</div>
+ <h3>${esc(plainHeadline(i.headline))}</h3>
+ <div class="muted">${typeEmoji(i.type)} ${esc(plainType(i.type))}${i.sector?' · '+esc(i.sector):''}${i.country?' · '+esc(i.country):''} · first seen ${ago(i.firstPublishedAt)}</div>
+ ${figs.length?`<div class="card" style="margin-top:12px"><b>Confirmed numbers:</b> ${figs.map(esc).join(', ')}</div>`:''}
+ <h2>How sure are we?</h2><div class="card" style="font-size:15px">${esc(t[2])}</div>
+ <h2>What you can do</h2><div class="card"><ol class="steps">${steps(i).map(s=>`<li>${s}</li>`).join('')}</ol>
+ <a class="btn block" style="margin-top:12px;background:#2B2730" href="https://thebadmoneyclub.gumroad.com/l/hrwsur" target="_blank" rel="noopener">🔒 Full Cyber Lockdown Checklist</a></div>
+ <h2>Sources (${(i.reports||[]).length})</h2><div class="card src">${(i.reports||[]).slice(0,8).map(r=>`<a href="${esc(safeUrl(r.link))}" target="_blank" rel="noopener">${esc(r.title)}<div class="small">${esc(r.source)} · ${ago(r.publishedAt)}</div></a>`).join('')}</div>
+ <button class="btn ghost block" onclick="share('${esc(i.id)}')">Share this alert</button>`)}
+function openEv(id){const e=(D.events.events||[]).find(x=>x.id===id);if(!e)return;const c=CAT[e.category]||CAT.GEOPOLITICAL;const city=cityObj();
+ openSheet(`<div><span class="pill p-early">${c[1]} ${c[0]}</span></div><h3>${esc(evTitle(e))}</h3>
+ <div class="muted">${ago(e.timestamp)}${city?' · '+Math.round(km(city.lat,city.lng,e.lat,e.lng)).toLocaleString()+' km from '+esc(city.name):''} · ${e.geoPrecision==='city'?'placed on the named city':'placed near the middle of the country'}</div>
+ <div class="card" style="margin-top:12px;font-size:15px">${esc(String(e.summary||'').replace(/\s+—\s+Geocoded.*$/,'').replace(/Machine-coded from news by GDELT[^.]*\.\s*/,'Picked up automatically from news coverage. '))}</div>
+ ${e.url?`<a class="btn block" href="${esc(safeUrl(e.url))}" target="_blank" rel="noopener">Read the story</a>`:''}`)}
+async function share(id){const i=(D.intel.incidents||[]).find(x=>x.id===id);if(!i)return;const text=`Heads up: ${plainHeadline(i.headline)} (${(TIER[i.tier]||TIER.UNVERIFIED)[0]}). Shared from Heads Up by The Bad Money Club.`;
+ try{if(navigator.share)await navigator.share({text,url:location.href.split('#')[0]});else{await navigator.clipboard.writeText(text);toast('Copied, ready to paste')}}catch{}}
+
+/* ---------- navigation ---------- */
+function go(v){view=v;$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));scrollTo(0,0);if(location.hash!=='#'+v)history.replaceState(history.state,'','#'+v);render()}
+$$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+$$('#scope button').forEach(b=>b.onclick=()=>{scope=b.dataset.s;renderAlerts()});
+addEventListener('scroll',()=>$('#hdr').classList.toggle('sc',scrollY>4),{passive:true});
+function render(){if(!D)return;if(view==='today')renderToday();else if(view==='alerts')renderAlerts();else if(view==='world')renderWorld();else renderMe();badge()}
+function refreshAll(quiet){render();if(!quiet)notifyNew()}
+
+/* ---------- settings controls ---------- */
+$('#svcSearch').oninput=e=>svcPicker($('#svcPick'),e.target.value);
+$('#cSel').onchange=e=>{S.country=e.target.value;S.city=null;save();renderMe();refreshAll(true)};
+$('#citySel').onchange=e=>{S.city=e.target.value||null;save();if(map){map.remove();map=null;mapReady=false}refreshAll(true)};
+$('#addCustom').onclick=()=>{const v=$('#customSvc').value.trim();if(v.length<2)return;if(!S.custom.includes(v))S.custom.push(v.slice(0,60));$('#customSvc').value='';save();renderMe();refreshAll(true);toast('Added to your watchlist')};
+$('#notifSw').onclick=async()=>{if(!('Notification'in window)){toast('Notifications not supported here');return}
+ if(S.notify&&Notification.permission==='granted'){S.notify=false;save();renderMe();return}
+ const p=await Notification.requestPermission();S.notify=p==='granted';if(S.notify)S.notified=[...new Set([...S.notified,...mine().map(x=>x.i.id)])];save();renderMe();toast(S.notify?'Alerts on':'Notifications were blocked in your settings')};
+$('#redo').onclick=()=>{S.onboarded=false;save();onboard(0)};
+$('#refresh').onclick=()=>load(true);
+
+/* ---------- notifications (checked whenever the app is open or reopened) ---------- */
+async function notifyNew(){if(!S.notify||!('Notification'in window)||Notification.permission!=='granted')return;
+ const fresh=mine().filter(x=>!S.notified.includes(x.i.id));if(!fresh.length)return;S.notified=[...S.notified,...fresh.map(x=>x.i.id)].slice(-400);save();
+ const reg=await navigator.serviceWorker?.getRegistration();
+ for(const x of fresh.slice(0,3)){const title=`Heads up: ${x.who[0]}`;const opt={body:plainHeadline(x.i.headline),icon:'icon-192.png',badge:'icon-192.png',tag:x.i.id,data:{url:location.pathname+'#alerts'}};
+  try{reg?await reg.showNotification(title,opt):new Notification(title,opt)}catch{}}}
+
+/* ---------- onboarding ---------- */
+function onboard(step){const ob=$('#ob');ob.hidden=false;document.body.style.overflow='hidden';const prog=n=>`<div class="prog">${[0,1,2].map(i=>`<span class="${i<=n?'on':''}"></span>`).join('')}</div>`;
+ if(step===0){ob.innerHTML=`<div class="wrap"><img src="icon.svg" alt="" style="width:64px;height:64px;border-radius:18px;margin-top:10px">
+  <h1>Know when something affects <em>you</em>.</h1><p class="lead">Heads Up watches the news and official cyber agencies around the clock, and tells you in plain English when it matters to you.</p>
+  <div class="feat"><i>🛡️</i><div><b>Your services, watched.</b> Your bank, phone company, health fund. If one is hacked or goes down, you'll know.</div></div>
+  <div class="feat"><i>✅</i><div><b>What to actually do.</b> Every alert comes with simple steps.</div></div>
+  <div class="feat"><i>🌍</i><div><b>A calm daily read.</b> One look tells you if today is normal or not.</div></div>
+  <div class="feat"><i>🔐</i><div><b>Private.</b> No account. Your choices stay on your phone.</div></div>
+  <div class="obfoot"><button class="btn block" id="ob1">Get started</button><p class="small" style="text-align:center">Takes about 30 seconds.</p></div></div>`;$('#ob1').onclick=()=>onboard(1)}
+ if(step===1){ob.innerHTML=`<div class="wrap">${prog(0)}<h1>Where do you live?</h1><p class="lead">So we can show what's happening in your country and near you.</p>
+  <label class="fl" for="obC">Country</label><select id="obC">${Object.entries(COUNTRIES).map(([k,c])=>`<option value="${k}"${k===S.country?' selected':''}>${c.flag} ${c.name}</option>`).join('')}</select>
+  <label class="fl" for="obCity">Nearest city</label><select id="obCity"></select>
+  <p class="small">Your location never leaves this phone.</p>
+  <div class="obfoot"><button class="btn block" id="ob2">Next</button></div></div>`;
+  const fill=()=>{const L=window.BMC_CITIES[$('#obC').value]||[];$('#obCity').innerHTML='<option value="">Not listed / skip</option>'+L.map(c=>`<option${c[0]===S.city?' selected':''}>${esc(c[0])}</option>`).join('')};fill();
+  $('#obC').onchange=()=>{S.country=$('#obC').value;S.city=null;fill()};$('#ob2').onclick=()=>{S.country=$('#obC').value;S.city=$('#obCity').value||null;save();onboard(2)}}
+ if(step===2){ob.innerHTML=`<div class="wrap">${prog(1)}<h1>Which of these do you use?</h1><p class="lead">Tick as many as you like. You can change this any time.</p>
+  <input type="search" id="obS" placeholder="Search…" aria-label="Search services" style="margin-top:8px"><div id="obPick"></div>
+  <div class="obfoot"><button class="btn block" id="ob3">Next</button></div></div>`;svcPicker($('#obPick'),'');$('#obS').oninput=e=>svcPicker($('#obPick'),e.target.value);$('#ob3').onclick=()=>onboard(3)}
+ if(step===3){const n=S.services.length;ob.innerHTML=`<div class="wrap">${prog(2)}<h1>Want a heads-up on your phone?</h1><p class="lead">We'll send a notification when something new affects ${n?`your ${n} service${n>1?'s':''}`:'your services'}. Nothing else, no spam.</p>
+  <div class="card small" style="font-size:14px">On iPhone, add Heads Up to your Home Screen first: tap <b>Share</b>, then <b>Add to Home Screen</b>, then open it from there.</div>
+  <div class="obfoot"><button class="btn block" id="obY">Turn on alerts</button><button class="btn ghost block" id="obN" style="margin-top:8px">Maybe later</button></div></div>`;
+  const done=()=>{S.onboarded=true;save();ob.hidden=true;document.body.style.overflow='';go('today')};
+  $('#obN').onclick=done;$('#obY').onclick=async()=>{if('Notification'in window){try{const p=await Notification.requestPermission();S.notify=p==='granted'}catch{}}S.notified=mine().map(x=>x.i.id);done()}}}
+
+/* ---------- data ---------- */
+async function load(manual){const btn=$('#refresh');btn.style.opacity=.5;
+ try{const r=await fetch(DATA_URL+(DATA_URL.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);D=await r.json();
+  const age=(Date.now()-Date.parse(D.generatedAt))/6e4;$('#updated').textContent='Updated '+ago(D.generatedAt);
+  const st=$('#stale');if(age>45){st.style.display='block';st.textContent='Updates are running late. You\'re seeing information from '+ago(D.generatedAt)+'.'}else st.style.display='none';
+  refreshAll();syncPins();if(manual)toast('Up to date')}
+ catch(e){$('#updated').textContent=D?'Offline · showing last update':'Can\'t connect';if(manual)toast('No connection. Try again soon.');if(!D){$('#heroCard').innerHTML='<div class="empty"><div class="e">📡</div>Can\'t reach the latest updates. Check your connection and tap refresh.</div>'}}
+ finally{btn.style.opacity=1}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D&&Date.now()-Date.parse(D.generatedAt)>3e5)load()});
+setInterval(()=>{if(!document.hidden)load()},5*6e4);
+
+/* ---------- start ---------- */
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+const h=location.hash.slice(1);if(['today','alerts','world','me'].includes(h))view=h;go(view);
+if(!S.onboarded)onboard(0);
+load();
+</script>
+</body>
+</html>
