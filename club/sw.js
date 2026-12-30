@@ -1,6 +1,6 @@
-// Service worker for Heads Up. Network first, so updates show straight away;
+// Service worker for The Bad Money Club app. Network first, so updates show straight away;
 // the cache is only a fallback when the phone is offline (last app + last update).
-const CACHE = 'heads-up-v2';
+const CACHE = 'bmc-v3';
 const SHELL = ['./', './index.html', './services.js', './cities.js', './content.js', './manifest.webmanifest', './icon.svg', './icon-192.png',
   '../monitor/vendor/maplibre-gl-5.24.1/maplibre-gl.js', '../monitor/vendor/maplibre-gl-5.24.1/maplibre-gl.css', '../monitor/world.json'];
 const DATA_HOST = 'raw.githubusercontent.com';
@@ -9,7 +9,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('heads-up-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => (k.startsWith('heads-up-') || k.startsWith('bmc-')) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request;

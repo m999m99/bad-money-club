@@ -1,4 +1,4 @@
-// Written content for Heads Up: readiness tasks, scam tips and the "Spot the scam" quiz.
+// Written content for The Bad Money Club app: readiness tasks, scam tips and the "Spot the scam" quiz.
 // General safety guidance only. Quiz messages are made-up illustrations of common scam
 // patterns ([link] stands for a web link); they are not real messages from real senders.
 window.BMC_CONTENT = {
