@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Heads Up · The Bad Money Club</title>
+<title>The Bad Money Club</title>
 <meta name="description" content="Plain-English alerts when the services you use are hacked or go down, plus a calm daily read on world events.">
 <meta name="theme-color" content="#F1EFEA">
 <meta name="robots" content="noindex">
@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Heads Up">
+<meta name="apple-mobile-web-app-title" content="Bad Money Club">
 <link rel="stylesheet" href="../monitor/vendor/maplibre-gl-5.24.1/maplibre-gl.css">
 <style>
 :root{--bg:#F1EFEA;--card:#fff;--ink:#17161A;--sub:#68646F;--mute:#9C97A3;--line:#E9E4DB;--brand:#14532D;--brand2:#1F7A4D;--mint:#E6F3EB;
@@ -289,7 +289,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 </svg>
 
 <header class="top" id="hdr">
- <div class="wm"><img src="icon.svg" alt="">Heads Up</div>
+ <div class="wm"><img src="icon.svg" alt="">Bad Money Club</div>
  <span class="live" id="live"><i></i><span id="liveT">Live</span></span>
  <div class="sp"></div>
  <button class="ibtn press" id="bell" aria-label="Alerts for your services"><svg class="ic" width="21" height="21"><use href="#i-bell"/></svg><span class="nb" id="nb" hidden></span></button>
@@ -337,7 +337,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 const DATA_URL=new URLSearchParams(location.search).get('data')||'https://raw.githubusercontent.com/m999m99/'+((location.hostname==='m999m99.github.io'&&location.pathname.split('/')[1])||'bad-money-club')+'/monitor-data/data.json';
 const KIT_URL='https://thebadmoneyclub.gumroad.com/l/hrwsur';           // The Complete Blackout & Cyber Survival Kit (paid)
 const FREE_URL='https://thebadmoneyclub.gumroad.com/l/hleecq';          // The 72-Hour Blackout & Cyber Checklist (free)
-const IG_URL='https://www.instagram.com/bad_money_club/';                // launch announcements for Heads Up Plus
+const IG_URL='https://www.instagram.com/bad_money_club/';                // launch announcements for Bad Money Club Plus
 // report: where to report scams/fraud; id: identity-theft help. Only official or long-standing national services.
 const COUNTRIES={AU:{name:'Australia',flag:'🇦🇺',agency:'ACSC',report:['Scamwatch','https://www.scamwatch.gov.au/report-a-scam'],id:['IDCARE','https://www.idcare.org/']},
  NZ:{name:'New Zealand',flag:'🇳🇿',report:['Netsafe','https://netsafe.org.nz/'],id:['IDCARE','https://www.idcare.org/']},
@@ -492,7 +492,7 @@ function cardReady(n){const L=nextTasks();const t=L[n]||L[0];if(!t)return'';cons
  <p style="margin:12px 0 14px;font-size:15px">${esc(t[3])}</p><div class="row2"><button class="btn" data-act="taskdone" data-id="${t[0]}">${ic('check',18)}I've done this</button><button class="btn ghost" data-act="tab" data-v="ready">See all</button></div></div></article>`}
 function cardTip(o){const t=tipOfWeek(o);return`<article class="post tipc" data-key="c:tip${o}"><div class="cardin"><div class="lbl" style="color:#7E22CE">${ic('alert',14)}${o?'Scam to know':'Scam of the week'}</div><h3>${esc(t[0])}</h3><p>${esc(t[1])}</p>
  <button class="btn soft" data-act="sharetip" data-o="${o}">${ic('share',17)}Warn a friend</button></div></article>`}
-function plusCard(){return`<article class="post" data-key="c:plus" style="background:linear-gradient(150deg,#14532D,#1F7A4D);color:#fff"><div class="cardin"><div class="lbl" style="color:#BBF7D0">${ic('spark',14)}Coming soon · Heads Up Plus</div><h3>Instant alerts, even when the app is closed</h3>
+function plusCard(){return`<article class="post" data-key="c:plus" style="background:linear-gradient(150deg,#14532D,#1F7A4D);color:#fff"><div class="cardin"><div class="lbl" style="color:#BBF7D0">${ic('spark',14)}Coming soon · Bad Money Club Plus</div><h3>Instant alerts, even when the app is closed</h3>
  <p style="color:#DCFCE7">Plus unlimited services, and a Family plan to watch over up to 5 people. Launching soon. Follow us on Instagram to be first to hear.</p><a class="btn" style="background:#fff;color:#14532D" href="${IG_URL}" target="_blank" rel="noopener">Follow @bad_money_club</a></div></article>`}
 function cardQuiz(){return`<article class="post quizc" data-key="c:quiz"><div class="cardin"><div class="lbl" style="color:#0369A1">${ic('quiz',14)}Spot the scam</div><h3>Real or scam? 5 quick messages.</h3>
  <p>${S.quizBest!=null?`Your best: ${S.quizBest}/5. Can you beat it?`:'Takes about a minute. Most people miss at least one.'}</p><button class="btn" style="background:#0369A1" data-act="quiz">Play now</button></div></article>`}
@@ -538,7 +538,7 @@ function openStory(k){if(!D)return;if(k==='quiz'){S.stSeen.quiz=today();save();r
  const sl=storySlides();let ix=Math.max(0,sl.findIndex(s=>s.k===k));ST={sl,ix,t0:0,el:0,paused:false,raf:0};$('#st').classList.add('on');document.body.style.overflow='hidden';pushOv('st');showSlide()}
 function showSlide(){const s=ST.sl[ST.ix];S.stSeen[s.k]=today();save();
  $('#st').innerHTML=`<div class="stv ${s.bg}"><div class="bars">${ST.sl.map((_,j)=>`<i><b style="width:${j<ST.ix?100:0}%"></b></i>`).join('')}</div>
- <div class="sth"><img src="icon.svg" alt="">Heads Up<span style="opacity:.7;font-weight:500">· ${D?ago(D.generatedAt):''}</span><button data-sact="close" aria-label="Close">${ic('x',26)}</button></div>
+ <div class="sth"><img src="icon.svg" alt="">Bad Money Club<span style="opacity:.7;font-weight:500">· ${D?ago(D.generatedAt):''}</span><button data-sact="close" aria-label="Close">${ic('x',26)}</button></div>
  <div class="stz"><div data-sact="prev"></div><div data-sact="next" style="flex:2"></div></div>
  <div class="stb">${s.h}</div><div class="stf">${s.f||''}</div></div>`;ST.el=0;ST.t0=performance.now();cancelAnimationFrame(ST.raf);tickStory()}
 function tickStory(){if(!ST)return;const now=performance.now();if(!ST.paused)ST.el+=now-ST.t0;ST.t0=now;const p=Math.min(1,ST.el/7000);const b=$$('#st .bars b')[ST.ix];if(b)b.style.width=p*100+'%';
@@ -577,7 +577,7 @@ function drawQuiz(){const W=$('#qz');const head=`<div class="qzh">${ic('quiz',22
  <p class="small" style="text-align:center;margin-top:16px">Example messages based on common scam patterns.</p></div>`}
 $('#qz').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b||!QZ)return;const a=b.dataset.q;
  if(a==='close')closeQuiz();else if(a==='again')quizRound();
- else if(a==='share')shareText(`I spotted ${QZ.score}/5 scams on Heads Up by The Bad Money Club. Can you beat me?`,location.href.split('#')[0]);
+ else if(a==='share')shareText(`I spotted ${QZ.score}/5 scams on The Bad Money Club app. Can you beat me?`,location.href.split('#')[0]);
  else if(a==='next'){QZ.ix++;QZ.answered=false;drawQuiz()}
  else if(a==='a'&&!QZ.answered){QZ.answered=true;const x=QZ.q[QZ.ix],said=b.dataset.v==='1',ok=said===x[2];if(ok)QZ.score++;buzz();
   $('#bub').classList.add(ok?'good':'bad');
@@ -635,7 +635,7 @@ function snap(k){const [kind,id]=[k[0],k.slice(2)];if(kind==='i'){const i=(D.int
 function toggleSave(k){if(isSaved(k)){S.saved=S.saved.filter(x=>x.k!==k);toast('Removed from saved')}else{const s=snap(k);if(!s)return;S.saved=[{...s,at:Date.now()},...S.saved].slice(0,60);toast('Saved')}save();buzz();
  $$(`[data-act="save"][data-key="${CSS.escape(k)}"]`).forEach(b=>{b.classList.toggle('on',isSaved(k));if(b.classList.contains('btn'))b.innerHTML=ic('bookmark',18)+(isSaved(k)?'Saved':'Save')});if(view==='me')renderMe()}
 async function shareText(text,url){try{if(navigator.share)await navigator.share(url?{text,url}:{text});else{await navigator.clipboard.writeText(url?text+' '+url:text);toast('Copied, ready to paste')}}catch{}}
-function sharePost(k){const s=snap(k);if(!s)return;const app=location.href.split('#')[0];shareText(k[0]==='i'?`Heads up: ${s.t}. Shared from Heads Up by The Bad Money Club.`:s.t,k[0]==='n'||k[0]==='o'?safeUrl(s.u||((D.news.items||[]).find(x=>x.id===k.slice(2))||{}).link):app)}
+function sharePost(k){const s=snap(k);if(!s)return;const app=location.href.split('#')[0];shareText(k[0]==='i'?`Heads up: ${s.t}. Shared from The Bad Money Club app.`:s.t,k[0]==='n'||k[0]==='o'?safeUrl(s.u||((D.news.items||[]).find(x=>x.id===k.slice(2))||{}).link):app)}
 function markDone(id,btn){if(!S.done.includes(id))S.done.push(id);save();buzz();confetti(btn);toast(`Nice. You're ${readyPct()}% ready`)}
 function confetti(el){const r=el?el.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0};const cx=r.left+r.width/2,cy=r.top+r.height/2;const cols=['#22C55E','#F59E0B','#EF4444','#3B82F6','#A855F7','#14B8A6'];
  for(let i=0;i<28;i++){const d=document.createElement('i');d.className='conf';d.style.left=cx+'px';d.style.top=cy+'px';d.style.background=cols[i%cols.length];const a=Math.random()*Math.PI*2,v=80+Math.random()*160;
@@ -646,7 +646,7 @@ function setFilter(f){filter=f;go('home');renderFeed();scrollTo({top:0})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
  if(a==='inc')openInc(b.dataset.id,!!b.dataset.src);else if(a==='ev')openEv(b.dataset.id);else if(a==='save')toggleSave(b.dataset.key);else if(a==='share')sharePost(b.dataset.key);
  else if(a==='story')openStory(b.dataset.s);else if(a==='quiz')openQuiz();else if(a==='tab')go(b.dataset.v);else if(a==='services')openServices();
- else if(a==='sharetip'){const t=tipOfWeek(+b.dataset.o||0);shareText(`${t[0]}: ${t[1]} (via Heads Up by The Bad Money Club)`)}
+ else if(a==='sharetip'){const t=tipOfWeek(+b.dataset.o||0);shareText(`${t[0]}: ${t[1]} (via The Bad Money Club app)`)}
  else if(a==='taskdone'){markDone(b.dataset.id,b);const card=b.closest('.post');if(card){card.style.transition='opacity .3s,transform .3s';card.style.opacity=0;card.style.transform='scale(.97)';setTimeout(()=>{const k=card.dataset.key==='c:ready1'?1:0;card.outerHTML=cardReady(k)},320)}}
  else if(a==='onmap'){go('map');setTimeout(()=>{const ev=(D.events.events||[]).find(x=>x.id===b.dataset.id);if(ev&&map)map.flyTo({center:[ev.lng,ev.lat],zoom:7})},400)}
  else if(a==='open'){const s=S.saved.find(x=>x.k===b.dataset.key);if(!s)return;if(s.u)open(safeUrl(s.u),'_blank','noopener');else if(s.k[0]==='i')openInc(s.id);else if(s.k[0]==='e')openEv(s.id)}});
@@ -706,10 +706,10 @@ function renderMe(){const C=country(),city=cityObj(),M=myMatchers(),L=window.BMC
   <a class="li" href="${FREE_URL}" target="_blank" rel="noopener">${ic('lock',20)}<span>Free 72-Hour Blackout &amp; Cyber Checklist<small>From The Bad Money Club</small></span>${ic('ext',18,'c')}</a>
   <a class="li" href="${KIT_URL}" target="_blank" rel="noopener">${ic('box',20)}<span>The Complete Blackout &amp; Cyber Survival Kit<small>The full guide</small></span>${ic('ext',18,'c')}</a>
   <a class="li" href="../monitor/" target="_blank" rel="noopener">${ic('globe',20)}<span>Full intelligence dashboard<small>The detailed desktop view</small></span>${ic('ext',18,'c')}</a></div>
- <div class="sect">About</div><div class="list"><div class="li" style="font-weight:400;font-size:14px;color:var(--sub);display:block">Heads Up reads public news, official cyber agency warnings and open data, and updates about every 5 minutes. Labels show how sure we are. Early reports and hacker claims can turn out to be wrong. No account, no tracking: your choices are stored only on this phone.</div></div>
- <p class="small" style="text-align:center;padding:16px">Heads Up by The Bad Money Club</p>`;
+ <div class="sect">About</div><div class="list"><div class="li" style="font-weight:400;font-size:14px;color:var(--sub);display:block">The Bad Money Club app reads public news, official cyber agency warnings and open data, and updates about every 5 minutes. Labels show how sure we are. Early reports and hacker claims can turn out to be wrong. No account, no tracking: your choices are stored only on this phone.</div></div>
+ <p class="small" style="text-align:center;padding:16px">The Bad Money Club</p>`;
  const sw=$('#notifSw');sw.classList.toggle('on',!!S.notify&&('Notification'in window)&&Notification.permission==='granted');
- if(!('Notification'in window))$('#notifNote').textContent='On iPhone, add Heads Up to your Home Screen first (Share → Add to Home Screen).';
+ if(!('Notification'in window))$('#notifNote').textContent='On iPhone, add the app to your Home Screen first (Share → Add to Home Screen).';
  $('#notifRow').onclick=async()=>{if(!('Notification'in window)){toast('Add to Home Screen first');return}
   if(S.notify&&Notification.permission==='granted'){S.notify=false;save();renderMe();return}
   const p=await Notification.requestPermission();S.notify=p==='granted';if(S.notify)S.notified=[...new Set([...S.notified,...mine().map(x=>x.i.id)])];save();renderMe();toast(S.notify?'Alerts on':'Notifications are blocked in your settings')};
@@ -766,7 +766,7 @@ function onboard(step){const ob=$('#ob');ob.classList.add('on');document.body.st
   $('#obPick').addEventListener('click',e=>{const b=e.target.closest('[data-svc]');if(b){const t=$(`#obTiles [data-tile="${b.dataset.svc}"]`);if(t)t.classList.toggle('on',S.services.includes(b.dataset.svc))}});
   $('#ob3').onclick=()=>onboard(3)}
  if(step===3){const n=S.services.length;ob.innerHTML=`<div class="obw">${prog(2)}<h1>Want a heads-up on your phone?</h1><p class="lead">We'll send a notification when something new affects ${n?`your ${n} service${n>1?'s':''}`:'your services'}. Nothing else. No spam.</p>
-  <div class="feat">${iconAv('bell','#EA580C')}<div class="small" style="font-size:14px">On iPhone, add Heads Up to your Home Screen first: tap <b>Share</b>, then <b>Add to Home Screen</b>, then open it from there.</div></div>
+  <div class="feat">${iconAv('bell','#EA580C')}<div class="small" style="font-size:14px">On iPhone, add the app to your Home Screen first: tap <b>Share</b>, then <b>Add to Home Screen</b>, then open it from there.</div></div>
   <div class="obfoot"><button class="btn block" id="obY">Turn on alerts</button><button class="btn ghost block" id="obN" style="margin-top:8px">Maybe later</button></div></div>`;
   const done=()=>{S.onboarded=true;save();ob.classList.remove('on');document.body.style.overflow='';filter='all';go('home');setTimeout(()=>{if(D)openStory('today')},500)};
   $('#obN').onclick=done;$('#obY').onclick=async()=>{if('Notification'in window){try{const p=await Notification.requestPermission();S.notify=p==='granted'}catch{}}S.notified=mine().map(x=>x.i.id);done()}}}

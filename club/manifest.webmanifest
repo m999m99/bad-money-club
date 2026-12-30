@@ -1,6 +1,6 @@
 {
-  "name": "Heads Up by The Bad Money Club",
-  "short_name": "Heads Up",
+  "name": "The Bad Money Club",
+  "short_name": "Bad Money Club",
   "description": "Plain-English alerts when the services you use are hacked or go down, plus a calm daily read on world events.",
   "id": "./",
   "start_url": "./#home",
