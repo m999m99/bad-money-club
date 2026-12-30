@@ -15,7 +15,7 @@
  */
 import { cached, fetchJson } from './cache';
 import { stableId } from './classify';
-import { geocodeText } from './geo';
+import { COUNTRY_BY_ISO, geocodeText } from './geo';
 import { FUTURE_DROP_MS } from './news';
 import type { NewsItem, SourceKind } from './types';
 
@@ -415,7 +415,10 @@ const reportKey = (r: Pick<IncidentReport, 'source' | 'link'>) => stableId(r.sou
 /** Country named in a headline, from the full country table (hotspots such as "Red Sea" don't count). */
 const countryIn = (text: string) => {
   const p = geocodeText(text);
-  return p?.precision === 'country' ? p.name : null;
+  if (!p) return null;
+  // A named city counts as its country ("...hospital in London" -> United Kingdom).
+  if (p.precision === 'city') return p.iso2 ? COUNTRY_BY_ISO[p.iso2]?.name ?? null : null;
+  return p.name;
 };
 
 /** Cluster key evidence for one report. */

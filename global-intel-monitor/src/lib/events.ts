@@ -1,7 +1,7 @@
 import { cached, fetchJson, fetchWithTimeout } from './cache';
 import { classifyEvent, scoreSeverity } from './classify';
 import { carriedGdelt, loadGdeltEvents } from './gdelt';
-import { COUNTRY_BY_ISO, countryFromHost, geocodeText, jitter, vendorHq } from './geo';
+import { COUNTRY_BY_ISO, countryFromHost, findCity, geocodeStory, jitter, vendorHq } from './geo';
 import { AU_CYBER_FEED, getNews } from './news';
 
 // Search feeds restricted to Australian stories: a headline naming only a company still belongs in Australia.
@@ -163,12 +163,16 @@ async function newsEvents(): Promise<{ events: IntelEvent[]; ok: boolean }> {
     const text = `${n.title} ${n.summary}`;
     // The AU cyber search feed only returns Australian stories, so a headline that
     // names just a company ("Medibank hack: Russian man sanctioned") still belongs in Australia.
-    const place =
-      AU_ONLY_FEEDS.has(n.source)
-        ? (/australia|aussie/i.test(text) ? COUNTRY_BY_ISO.AU : geocodeText(n.title)) ?? COUNTRY_BY_ISO.AU
-        : geocodeText(n.title) ?? geocodeText(n.summary);
+    let place = geocodeStory(n.title, n.summary);
+    if (AU_ONLY_FEEDS.has(n.source)) {
+      // These feeds only carry Australian stories: keep an Australian city if one is named, else Australia.
+      const auCity = findCity(text);
+      place = auCity?.iso2 === 'AU' ? auCity : /australia|aussie/i.test(text) ? COUNTRY_BY_ISO.AU : place ?? COUNTRY_BY_ISO.AU;
+    }
     if (!place) continue;
-    const [dx, dy] = jitter(n.id, place.precision === 'country' ? 1.4 : 0.4);
+    // Cities: a ~2 km spread so stacked stories stay visible but sit on the city.
+    // Countries: wider spread, and the pin is labelled country-level in its summary.
+    const [dx, dy] = jitter(n.id, place.precision === 'country' ? 1.4 : 0.02);
     const cyberFeed = AU_ONLY_FEEDS.has(n.source) || (!!n.kind && n.kind !== 'general');
     const guess = classifyEvent(text);
     events.push({
