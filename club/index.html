@@ -467,11 +467,13 @@ function postInc(i,fresh){const ty=typeOf(i.type),t=TIER[i.tier]||TIER.UNVERIFIE
  <div class="cover" style="background:linear-gradient(135deg,${ty[1]},${ty[1]}CC 55%,${ty[1]}88)">${ic(ty[0],150,'big')}<span class="pill ${t[1]}" style="align-self:flex-start">${t[0]}</span><small>${esc(t[2])}</small></div>
  <div class="stats"><span>${nrep} source${nrep===1?'':'s'}</span><span>First seen ${tm(i.firstPublishedAt)} ago</span></div>
  <div class="acts"><button class="act" data-act="inc" data-id="${esc(i.id)}">${ic('checkc',19)}What to do</button><button class="act" data-act="inc" data-id="${esc(i.id)}" data-src="1">${ic('news',19)}Sources</button><button class="act" data-act="share" data-key="i:${esc(i.id)}">${ic('share',19)}Share</button></div></article>`}
-function postNews(n,fresh){const name=n.source,sv=isSaved('n:'+n.id),sum=String(n.summary||'').trim();
+// News is shown as headline + source + link only: we don't republish the publisher's summary text.
+function srcName(s){return s==='BBC World'?'BBC News':s}
+function postNews(n,fresh){const name=srcName(n.source),sv=isSaved('n:'+n.id);
  return`<article class="post${fresh?' fresh':''}" data-key="n:${esc(n.id)}">
- <div class="ph">${avatar(name==='BBC World'?'B B':'A J',name==='BBC World'?'#1F1F1F':'#B45309')}<div><div class="pn">${esc(name)}</div><div class="pm">World news · ${tm(n.publishedAt)}</div></div><div class="sp"></div><button data-act="save" data-key="n:${esc(n.id)}" class="${sv?'on':''}" aria-label="Save">${ic('bookmark',20)}</button></div>
- <p class="hl">${esc(n.title)}</p>${sum&&sum!==n.title?`<p class="sum">${esc(sum)}</p>`:''}
- <div class="acts" style="grid-template-columns:1.4fr 1fr"><a class="act" href="${esc(safeUrl(n.link))}" target="_blank" rel="noopener">${ic('ext',18)}Read the story</a><button class="act" data-act="share" data-key="n:${esc(n.id)}">${ic('share',19)}Share</button></div></article>`}
+ <div class="ph">${iconAv('globe','#334155')}<div><div class="pn">World news</div><div class="pm">Headline from ${esc(name)} · ${tm(n.publishedAt)}</div></div><div class="sp"></div><button data-act="save" data-key="n:${esc(n.id)}" class="${sv?'on':''}" aria-label="Save">${ic('bookmark',20)}</button></div>
+ <p class="hl">${esc(n.title)}</p>
+ <div class="acts" style="grid-template-columns:1.4fr 1fr"><a class="act" href="${esc(safeUrl(n.link))}" target="_blank" rel="noopener">${ic('ext',18)}Read on ${esc(name)}</a><button class="act" data-act="share" data-key="n:${esc(n.id)}">${ic('share',19)}Share</button></div></article>`}
 function postOff(n,fresh){const C=country();return`<article class="post${fresh?' fresh':''}" data-key="o:${esc(n.id)}">
  <div class="ph">${iconAv('bank','#14532D')}<div><div class="pn">${esc(C.agency)} ${ic('check',15,'tick')}</div><div class="pm">Official warning · ${esc(cshort())} · ${tm(n.publishedAt)}</div></div></div>
  <p class="hl">${esc(n.title)}</p>
@@ -524,7 +526,7 @@ function storySlides(){const r=risk(),C=country(),city=cityObj(),M=myMatchers(),
  if(city){const n=nearEvents(city);sl.push({k:'near',bg:'sbb',h:`<div class="k">Near ${esc(city.name)}</div>${n.length?`<h2>${n.length} report${n.length>1?'s':''} within 250 km</h2><ul>${n.slice(0,3).map(e=>`<li>${ic((CAT[e.category]||CAT.GEOPOLITICAL)[1],22)}<span>${esc(evTitle(e))}</span></li>`).join('')}</ul>`:`<h2>Quiet around you</h2><p>Nothing reported within 250 km in the last 24 hours.</p>`}`})}
  if(!C.other){const top=(D.intel.incidents||[]).filter(i=>i.country===C.name&&recent(i,3)&&(i.tier==='CONFIRMED'||i.tier==='REPORTED')).sort((a,b)=>b.priority-a.priority)[0];
   if(top)sl.push({k:'country',bg:'sbp',h:`<div class="k">${C.flag} Top story in ${esc(cshort())}</div><h2 style="font-size:30px">${esc(plainHeadline(top.headline))}</h2><p>${esc(typeOf(top.type)[2])} · ${esc((TIER[top.tier]||TIER.UNVERIFIED)[0])}</p>`,f:`<button class="btn" data-sact="inc" data-id="${esc(top.id)}">What to do</button>`})}
- const w=bigNews().slice(0,3);if(w.length)sl.push({k:'world',bg:'sbk',h:`<div class="k">Around the world</div><h2>3 things to know</h2><ul>${w.map(n=>`<li>${ic('globe',22)}<span>${esc(n.title)}</span></li>`).join('')}</ul>`});
+ const w=bigNews().slice(0,3);if(w.length)sl.push({k:'world',bg:'sbk',h:`<div class="k">Around the world</div><h2>3 things to know</h2><ul>${w.map(n=>`<li>${ic('globe',22)}<span>${esc(n.title)}<br><small style="opacity:.75">${esc(srcName(n.source))}</small></span></li>`).join('')}</ul>`});
  const tp=tipOfWeek();sl.push({k:'scam',bg:'sbp',h:`<div class="k">Scam of the week</div><h2>${esc(tp[0])}</h2><p>${esc(tp[1])}</p>`,f:`<button class="btn" data-sact="sharetip">Warn a friend</button>`});
  const nt=nextTasks()[0];if(nt)sl.push({k:'ready',bg:'sbt',h:`<div class="k">Today's 2-minute task</div><h2>${esc(nt[2])}</h2><p>${esc(nt[3])}</p><p style="font-size:16px;opacity:.85">${esc(nt[4])}</p>`,f:`<button class="btn" data-sact="taskdone" data-id="${nt[0]}">I've done this</button>`});
  sl.push({k:'end',bg:'sb0',h:`<div style="text-align:center"><div style="width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;margin:0 auto 16px">${ic('check',44)}</div><h2>You're up to date</h2><p>See you tomorrow. We'll keep watching in the meantime.</p></div>`,f:`<button class="btn" data-sact="quiz">Play Spot the scam</button><button class="btn soft" data-sact="close">Done</button>`});
@@ -629,7 +631,7 @@ let chT=0;function changed(){clearTimeout(chT);chT=setTimeout(()=>{if(view==='ho
 /* ================= save / share / tasks ================= */
 function isSaved(k){return S.saved.some(x=>x.k===k)}
 function snap(k){const [kind,id]=[k[0],k.slice(2)];if(kind==='i'){const i=(D.intel.incidents||[]).find(x=>x.id===id);return i&&{k,t:plainHeadline(i.headline),m:typeOf(i.type)[2]+(i.country?' · '+i.country:''),id}}
- const n=(D.news.items||[]).find(x=>x.id===id);if(n)return{k,t:n.title,m:n.source,u:n.link};const e=(D.events.events||[]).find(x=>x.id===id);return e&&{k,t:evTitle(e),m:(CAT[e.category]||CAT.GEOPOLITICAL)[0],id}}
+ const n=(D.news.items||[]).find(x=>x.id===id);if(n)return{k,t:n.title,m:srcName(n.source),u:n.link};const e=(D.events.events||[]).find(x=>x.id===id);return e&&{k,t:evTitle(e),m:(CAT[e.category]||CAT.GEOPOLITICAL)[0],id}}
 function toggleSave(k){if(isSaved(k)){S.saved=S.saved.filter(x=>x.k!==k);toast('Removed from saved')}else{const s=snap(k);if(!s)return;S.saved=[{...s,at:Date.now()},...S.saved].slice(0,60);toast('Saved')}save();buzz();
  $$(`[data-act="save"][data-key="${CSS.escape(k)}"]`).forEach(b=>{b.classList.toggle('on',isSaved(k));if(b.classList.contains('btn'))b.innerHTML=ic('bookmark',18)+(isSaved(k)?'Saved':'Save')});if(view==='me')renderMe()}
 async function shareText(text,url){try{if(navigator.share)await navigator.share(url?{text,url}:{text});else{await navigator.clipboard.writeText(url?text+' '+url:text);toast('Copied, ready to paste')}}catch{}}
@@ -650,7 +652,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  else if(a==='open'){const s=S.saved.find(x=>x.k===b.dataset.key);if(!s)return;if(s.u)open(safeUrl(s.u),'_blank','noopener');else if(s.k[0]==='i')openInc(s.id);else if(s.k[0]==='e')openEv(s.id)}});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;renderFeed();scrollTo({top:0,behavior:'smooth'});if(filter==='you')markSeen()});
 $('#bell').onclick=()=>{setFilter('you');markSeen()};
-$('#feed').addEventListener('click',e=>{const s=e.target.closest('.sum');if(s)s.classList.toggle('open')});
 function badge(){const n=mine().filter(x=>!S.seen.includes(x.i.id)).length;const b=$('#nb');b.hidden=!n;b.textContent=n>9?'9+':n}
 function markSeen(){S.seen=[...new Set([...S.seen,...mine().map(x=>x.i.id)])].slice(-400);save();badge()}
 $('#newpill').onclick=()=>{const f=pendingFresh;pendingFresh=[];$('#newpill').classList.remove('on');scrollTo({top:0,behavior:'smooth'});setTimeout(()=>renderFeed(f),250)};
