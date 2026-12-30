@@ -707,7 +707,7 @@ function renderMe(){const C=country(),city=cityObj(),M=myMatchers(),L=window.BMC
   <a class="li" href="${KIT_URL}" target="_blank" rel="noopener">${ic('box',20)}<span>The Complete Blackout &amp; Cyber Survival Kit<small>The full guide</small></span>${ic('ext',18,'c')}</a>
   <a class="li" href="../monitor/" target="_blank" rel="noopener">${ic('globe',20)}<span>Full intelligence dashboard<small>The detailed desktop view</small></span>${ic('ext',18,'c')}</a></div>
  <div class="sect">About</div><div class="list"><div class="li" style="font-weight:400;font-size:14px;color:var(--sub);display:block">The Bad Money Club app reads public news, official cyber agency warnings and open data, and updates about every 5 minutes. Labels show how sure we are. Early reports and hacker claims can turn out to be wrong. No account, no tracking: your choices are stored only on this phone.</div></div>
- <p class="small" style="text-align:center;padding:16px">The Bad Money Club</p>`;
+ <p class="small" style="text-align:center;padding:16px"><a href="terms.html">Terms of Use</a> · <a href="privacy.html">Privacy</a><br>The Bad Money Club</p>`;
  const sw=$('#notifSw');sw.classList.toggle('on',!!S.notify&&('Notification'in window)&&Notification.permission==='granted');
  if(!('Notification'in window))$('#notifNote').textContent='On iPhone, add the app to your Home Screen first (Share → Add to Home Screen).';
  $('#notifRow').onclick=async()=>{if(!('Notification'in window)){toast('Add to Home Screen first');return}
