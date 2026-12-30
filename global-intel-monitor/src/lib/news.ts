@@ -15,6 +15,7 @@ const SEARCH_FEED_MAX = 30;
 
 const gnews = (q: string, au = false) =>
   'https://news.google.com/rss/search?q=' + encodeURIComponent(q) + (au ? '&hl=en-AU&gl=AU&ceid=AU:en' : '&hl=en-US&gl=US&ceid=US:en');
+const gnewsGB = (q: string) => 'https://news.google.com/rss/search?q=' + encodeURIComponent(q) + '&hl=en-GB&gl=GB&ceid=GB:en';
 const CYBER_TERMS = '(cyberattack OR "cyber attack" OR "cyber incident" OR "data breach" OR ransomware OR hackers OR hacked)';
 
 /**
@@ -58,6 +59,24 @@ export const FEEDS: { name: string; url: string; kind: SourceKind }[] = [
   // AI & infrastructure layer. Before these, the map's AI/INFRA layer depended on world-news
   // headlines happening to mention chips or outages, and it was often empty.
   { name: 'DatacenterDynamics', url: 'https://www.datacenterdynamics.com/en/rss/', kind: 'general' },
+  // Regional cyber searches. Without them most incidents were Australian (the AU feeds
+  // above), so customers elsewhere saw few local alerts. Kept to three searches so Google
+  // isn't hit harder than needed; each is capped by SEARCH_FEED_MAX and kept out of the score.
+  {
+    name: 'UK & Europe cyber (via Google News)',
+    url: gnewsGB(`${CYBER_TERMS} (UK OR Britain OR Ireland OR Germany OR France OR Spain OR Italy OR Netherlands OR Europe) when:2d`),
+    kind: 'aggregator',
+  },
+  {
+    name: 'Americas cyber (via Google News)',
+    url: gnews(`${CYBER_TERMS} (bank OR hospital OR government OR school OR retailer OR airline OR telecom OR utility OR city) ("United States" OR Canada OR Brazil OR Mexico) when:2d`),
+    kind: 'aggregator',
+  },
+  {
+    name: 'Asia, Middle East & Africa cyber (via Google News)',
+    url: gnews(`${CYBER_TERMS} (Singapore OR India OR Japan OR Philippines OR Malaysia OR Indonesia OR "Hong Kong" OR "South Africa" OR Nigeria OR Kenya OR UAE OR "Saudi Arabia" OR "New Zealand") when:2d`),
+    kind: 'aggregator',
+  },
   {
     name: 'Infrastructure outages (via Google News)',
     url: gnews('("subsea cable" OR "undersea cable" OR "internet outage" OR "internet shutdown" OR "cloud outage" OR "data center outage" OR "data centre outage" OR "nationwide blackout" OR "grid failure" OR "chip export") when:2d'),

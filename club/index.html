@@ -221,18 +221,37 @@ label.fl{display:block;font-weight:600;font-size:14px;margin:14px 2px 6px}
 'use strict';
 /* ---------- config ---------- */
 const DATA_URL=new URLSearchParams(location.search).get('data')||'https://raw.githubusercontent.com/m999m99/'+((location.hostname==='m999m99.github.io'&&location.pathname.split('/')[1])||'bad-money-club')+'/monitor-data/data.json';
-const COUNTRIES={AU:{name:'Australia',flag:'🇦🇺',agency:'ACSC',report:['Scamwatch','https://www.scamwatch.gov.au/report-a-scam'],id:['IDCARE','https://www.idcare.org/'],cyber:['ReportCyber','https://www.cyber.gov.au/report-and-recover']},
- NZ:{name:'New Zealand',flag:'🇳🇿',agency:'NCSC NZ',report:['Netsafe','https://netsafe.org.nz/'],id:['IDCARE','https://www.idcare.org/'],cyber:['Own Your Online','https://www.ownyouronline.govt.nz/']},
- GB:{name:'United Kingdom',flag:'🇬🇧',agency:'NCSC UK',report:['Report Fraud','https://www.reportfraud.police.uk/'],id:['Cifas','https://www.cifas.org.uk/'],cyber:['NCSC','https://www.ncsc.gov.uk/']},
- US:{name:'United States',flag:'🇺🇸',agency:'CISA',report:['ReportFraud.ftc.gov','https://reportfraud.ftc.gov/'],id:['IdentityTheft.gov','https://www.identitytheft.gov/'],cyber:['CISA','https://www.cisa.gov/']},
- CA:{name:'Canada',flag:'🇨🇦',agency:'Canadian Centre for Cyber Security',report:['Canadian Anti-Fraud Centre','https://antifraudcentre-centreantifraude.ca/'],id:['Canadian Anti-Fraud Centre','https://antifraudcentre-centreantifraude.ca/'],cyber:['Get Cyber Safe','https://www.getcybersafe.gc.ca/']}};
+// help: where to report scams/fraud; id: identity-theft help. Only official or long-standing national services.
+const COUNTRIES={AU:{name:'Australia',flag:'🇦🇺',agency:'ACSC',report:['Scamwatch','https://www.scamwatch.gov.au/report-a-scam'],id:['IDCARE','https://www.idcare.org/']},
+ NZ:{name:'New Zealand',flag:'🇳🇿',report:['Netsafe','https://netsafe.org.nz/'],id:['IDCARE','https://www.idcare.org/']},
+ GB:{name:'United Kingdom',flag:'🇬🇧',agency:'NCSC',report:['Report Fraud','https://www.reportfraud.police.uk/'],id:['Cifas','https://www.cifas.org.uk/']},
+ US:{name:'United States',flag:'🇺🇸',agency:'CISA',report:['ReportFraud.ftc.gov','https://reportfraud.ftc.gov/'],id:['IdentityTheft.gov','https://www.identitytheft.gov/']},
+ CA:{name:'Canada',flag:'🇨🇦',report:['Canadian Anti-Fraud Centre','https://antifraudcentre-centreantifraude.ca/']},
+ IE:{name:'Ireland',flag:'🇮🇪',report:['An Garda Síochána','https://www.garda.ie/']},
+ DE:{name:'Germany',flag:'🇩🇪',report:['BSI','https://www.bsi.bund.de/']},
+ FR:{name:'France',flag:'🇫🇷',report:['Cybermalveillance.gouv.fr','https://www.cybermalveillance.gouv.fr/']},
+ ES:{name:'Spain',flag:'🇪🇸',report:['INCIBE','https://www.incibe.es/']},
+ IT:{name:'Italy',flag:'🇮🇹',report:['Polizia Postale','https://www.commissariatodips.it/']},
+ NL:{name:'Netherlands',flag:'🇳🇱',report:['Fraudehelpdesk','https://www.fraudehelpdesk.nl/']},
+ ZA:{name:'South Africa',flag:'🇿🇦',report:['SABRIC','https://www.sabric.co.za/']},
+ AE:{name:'United Arab Emirates',flag:'🇦🇪'},
+ IN:{name:'India',flag:'🇮🇳',report:['cybercrime.gov.in','https://cybercrime.gov.in/']},
+ SG:{name:'Singapore',flag:'🇸🇬',report:['ScamShield','https://www.scamshield.gov.sg/']},
+ PH:{name:'Philippines',flag:'🇵🇭',report:['CICC','https://cicc.gov.ph/']},
+ OTHER:{name:'Somewhere else',flag:'🌐',other:true}};
+const helpLink=(C,k)=>{const h=C[k]||C.report;return h?`<a href="${h[1]}" target="_blank" rel="noopener">${h[0]}</a>`:'your local police or national cyber security agency'};
 const AGENCY_SRC={AU:'ACSC (via Google News)',GB:'NCSC UK',US:'CISA Advisories'};
 const LEVELS=[['Calm','l0','Things look about normal for this time of the month.'],['Watchful','l1','A bit busier than usual. Nothing you need to act on.'],['Heightened','l2','More going on than usual. A good day to check your basics.'],['Severe','l3','Unusually serious activity. Check your services and plans.']];
 const TIER={CONFIRMED:['Confirmed','p-conf','The organisation itself has confirmed it.'],REPORTED:['Reported','p-rep','Reported by trusted news or an official source, not yet confirmed by the organisation.'],CLAIMED:['Hacker claim','p-claim','A hacking group says it did this. Not confirmed, and these claims are sometimes false.'],UNVERIFIED:['Early report','p-early','First reports only. Details may change or turn out to be wrong.']};
 
 /* ---------- state ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('hu_'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('hu_'+k,JSON.stringify(v))}catch{}}};
-let S=Object.assign({country:'AU',city:null,services:[],custom:[],notify:false,notified:[],seen:[],onboarded:false},store.get('s',{}));
+// First-time default: a best guess from the phone's time zone (the user confirms it in setup).
+function guessCountry(){let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch{}
+ const m=[[/^Australia\//,'AU'],[/^Pacific\/(Auckland|Chatham)/,'NZ'],[/^Europe\/(London|Belfast)/,'GB'],[/^Europe\/Dublin/,'IE'],[/^Europe\/Berlin/,'DE'],[/^Europe\/Paris/,'FR'],[/^(Europe\/Madrid|Atlantic\/Canary)/,'ES'],[/^Europe\/Rome/,'IT'],[/^Europe\/Amsterdam/,'NL'],[/^Africa\/Johannesburg/,'ZA'],[/^Asia\/Dubai/,'AE'],[/^Asia\/(Kolkata|Calcutta)/,'IN'],[/^Asia\/Singapore/,'SG'],[/^Asia\/Manila/,'PH'],
+  [/^America\/(Toronto|Vancouver|Edmonton|Winnipeg|Halifax|St_Johns|Regina|Montreal)/,'CA'],[/^(America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Indiana|Kentucky|Boise)|Pacific\/Honolulu)/,'US']];
+ for(const [re,c] of m)if(re.test(tz))return c;return'OTHER'}
+let S=Object.assign({country:guessCountry(),city:null,services:[],custom:[],notify:false,notified:[],seen:[],onboarded:false},store.get('s',{}));
 const save=()=>store.set('s',S);
 let D=null,view='today',scope='mine',map=null,mapReady=false,markers=[];
 
@@ -263,10 +282,10 @@ function typeEmoji(t){return{'Data breach':'🔓','Ransomware':'🔒','Outage / 
 function plainType(t){return{'Data breach':'Data breach','Ransomware':'Ransomware attack','Outage / disruption':'Outage','Nation-state operation':'State-backed hacking','Exploited vulnerability':'Security hole being used','Supply-chain compromise':'Supplier hack','Cyber incident':'Cyber attack'}[t]||'Cyber attack'}
 function steps(i){const o0=i.organisation&&i.organisation.length<40?i.organisation:null;const o=o0||'this company';const os=o0?(/s$/i.test(o0)?o0+'’':o0+'’s'):'the company’s';const C=COUNTRIES[S.country]||COUNTRIES.AU;
  switch(i.type){
- case'Data breach':return[`Expect scam texts, emails and calls pretending to be ${esc(o)}. They may use your real name or details. Don't click links; go to the official app or website yourself.`,`Change your ${o0?esc(o0)+' ':''}password. If you used the same password anywhere else, change those too, and turn on two-step login.`,`Keep an eye on your bank statements. If ID documents were taken, get free help from <a href="${C.id[1]}" target="_blank" rel="noopener">${C.id[0]}</a>.`];
+ case'Data breach':return[`Expect scam texts, emails and calls pretending to be ${esc(o)}. They may use your real name or details. Don't click links; go to the official app or website yourself.`,`Change your ${o0?esc(o0)+' ':''}password. If you used the same password anywhere else, change those too, and turn on two-step login.`,`Keep an eye on your bank statements. If ID documents were taken, ${C.id?'get help from '+helpLink(C,'id'):'report it to '+helpLink(C,'report')}.`];
  case'Ransomware':case'Cyber incident':case'Supply-chain compromise':return[`Expect delays or services being offline for a while. Have a backup way to pay or get in touch.`,`Be wary of messages "about the attack" asking you to click, pay or confirm details. Scammers jump on these.`,`If ${esc(o)} later says data was taken, change your password and watch for scams.`];
  case'Outage / disruption':return[`Check ${esc(os)} official website or social accounts for updates, not random messages.`,`Keep a little cash and a second way to pay, in case cards or apps go down for a while.`,`Never call a number from a text offering to "fix" your account. Outages bring out scammers.`];
- default:return[`Update your phone, computer and apps, and switch on automatic updates.`,`Use a different password for each important account, and turn on two-step login.`,`Report scams to <a href="${C.report[1]}" target="_blank" rel="noopener">${C.report[0]}</a>.`]}}
+ default:return[`Update your phone, computer and apps, and switch on automatic updates.`,`Use a different password for each important account, and turn on two-step login.`,`Report scams to ${helpLink(C,'report')}.`]}}
 
 /* ---------- risk level (conflict, shipping, cyber vs the last 30 days; markets left out) ---------- */
 function risk(){const c=D&&D.correlation;if(!c)return null;const g=k=>(c.components.find(x=>x.key===k)||{}).value;
@@ -298,7 +317,7 @@ function renderToday(){const r=risk();const C=COUNTRIES[S.country]||COUNTRIES.AU
  if(city){const near=nearEvents(city);nw.innerHTML=`<h2>Near ${esc(city.name)}</h2><div class="card">${near.length?near.slice(0,3).map(e=>evRow(e,city)).join(''):`<div class="row"><div class="em" style="background:var(--okbg)">🏡</div><div><div class="t">Nothing reported within 250 km in the last 24 hours</div><div class="m">We check conflict, cyber, outage and shipping events.</div></div></div>`}</div>`;bindRows(nw)}
  else nw.innerHTML='';
  // Worth knowing: top confirmed/reported incidents in my country, then the biggest world headlines
- const inc=(D.intel.incidents||[]).filter(i=>i.country===C.name&&recent(i,3)&&(i.tier==='CONFIRMED'||i.tier==='REPORTED')).sort((a,b)=>b.priority-a.priority).slice(0,3);
+ const inc=(D.intel.incidents||[]).filter(i=>(C.other||i.country===C.name)&&recent(i,3)&&(i.tier==='CONFIRMED'||i.tier==='REPORTED')).sort((a,b)=>b.priority-a.priority).slice(0,3);
  const world=bigNews().slice(0,Math.max(2,5-inc.length));
  $('#topList').innerHTML=(inc.map(incRow).join('')+world.map(newsRow).join(''))||'<div class="empty"><div class="e">☕</div>A quiet day.</div>';bindRows($('#topList'));
  // Official warnings from my country's cyber agency
@@ -318,10 +337,10 @@ function newsRow(n){return`<a class="tap row" style="text-decoration:none;color:
 function bindRows(root){root.querySelectorAll('[data-inc]').forEach(b=>b.onclick=()=>openInc(b.dataset.inc));root.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>openEv(b.dataset.ev))}
 
 /* ---------- render: ALERTS ---------- */
-function renderAlerts(){$$('#scope button').forEach(b=>b.classList.toggle('on',b.dataset.s===scope));const C=COUNTRIES[S.country]||COUNTRIES.AU;let list;
+function renderAlerts(){const C=COUNTRIES[S.country]||COUNTRIES.AU;if(C.other&&scope==='country')scope='all';$$('#scope button').forEach(b=>{b.classList.toggle('on',b.dataset.s===scope);if(b.dataset.s==='country'){b.hidden=!!C.other;b.textContent=C.other?'My country':(C.flag+' '+({GB:'UK',US:'USA',NZ:'NZ',AE:'UAE',ZA:'S. Africa'}[S.country]||C.name))}});let list;
  if(scope==='mine'){if(!myMatchers().length){$('#alertList').innerHTML=`<div class="card empty"><div class="e">➕</div><div style="font-weight:650;color:var(--ink)">Add the services you use</div><div style="margin:6px 0 14px">We'll show anything that affects them here.</div><button class="btn" onclick="go('me')">Choose my services</button></div>`;return}
   list=mine().map(x=>x.i);if(!list.length){$('#alertList').innerHTML=`<div class="card empty"><div class="e">✅</div><div style="font-weight:650;color:var(--ink)">All clear</div>Nothing about your services in the last 14 days.</div>`;return}}
- else list=(D.intel.incidents||[]).filter(i=>recent(i,14)&&(scope==='all'||i.country===C.name));
+ else list=(D.intel.incidents||[]).filter(i=>recent(i,14)&&(scope==='all'||C.other||i.country===C.name));
  const rank={CONFIRMED:0,REPORTED:1,CLAIMED:2,UNVERIFIED:3};
  if(scope!=='mine')list=list.sort((a,b)=>(rank[a.tier]-rank[b.tier])||(b.priority-a.priority)).slice(0,60);
  const solid=list.filter(i=>i.tier==='CONFIRMED'||i.tier==='REPORTED'),soft=list.filter(i=>!(i.tier==='CONFIRMED'||i.tier==='REPORTED'));
@@ -350,7 +369,7 @@ function syncPins(){if(!mapReady||!D)return;markers.forEach(m=>m.remove());marke
 
 /* ---------- render: ME ---------- */
 function renderMe(){const cs=$('#cSel');cs.innerHTML=Object.entries(COUNTRIES).map(([k,c])=>`<option value="${k}"${k===S.country?' selected':''}>${c.flag} ${c.name}</option>`).join('');
- const L=window.BMC_CITIES[S.country]||[];$('#citySel').innerHTML='<option value="">Not listed / skip</option>'+L.map(c=>`<option${c[0]===S.city?' selected':''}>${esc(c[0])}</option>`).join('');
+ const L=window.BMC_CITIES[S.country]||[];$('#citySel').style.display=$('label[for=citySel]').style.display=L.length?'':'none';$('#citySel').innerHTML='<option value="">Not listed / skip</option>'+L.map(c=>`<option${c[0]===S.city?' selected':''}>${esc(c[0])}</option>`).join('');
  svcPicker($('#svcPick'),$('#svcSearch').value);
  $('#customChips').innerHTML=S.custom.map(c=>`<button class="chip on" data-rm="${esc(c)}" title="Remove">${esc(c)} ✕</button>`).join('');
  $$('#customChips [data-rm]').forEach(b=>b.onclick=()=>{S.custom=S.custom.filter(x=>x!==b.dataset.rm);save();renderMe();refreshAll()});
@@ -424,7 +443,7 @@ function onboard(step){const ob=$('#ob');ob.hidden=false;document.body.style.ove
   <label class="fl" for="obCity">Nearest city</label><select id="obCity"></select>
   <p class="small">Your location never leaves this phone.</p>
   <div class="obfoot"><button class="btn block" id="ob2">Next</button></div></div>`;
-  const fill=()=>{const L=window.BMC_CITIES[$('#obC').value]||[];$('#obCity').innerHTML='<option value="">Not listed / skip</option>'+L.map(c=>`<option${c[0]===S.city?' selected':''}>${esc(c[0])}</option>`).join('')};fill();
+  const fill=()=>{const L=window.BMC_CITIES[$('#obC').value]||[];$('#obCity').style.display=$('label[for=obCity]').style.display=L.length?'':'none';$('#obCity').innerHTML='<option value="">Not listed / skip</option>'+L.map(c=>`<option${c[0]===S.city?' selected':''}>${esc(c[0])}</option>`).join('')};fill();
   $('#obC').onchange=()=>{S.country=$('#obC').value;S.city=null;fill()};$('#ob2').onclick=()=>{S.country=$('#obC').value;S.city=$('#obCity').value||null;save();onboard(2)}}
  if(step===2){ob.innerHTML=`<div class="wrap">${prog(1)}<h1>Which of these do you use?</h1><p class="lead">Tick as many as you like. You can change this any time.</p>
   <input type="search" id="obS" placeholder="Search…" aria-label="Search services" style="margin-top:8px"><div id="obPick"></div>
