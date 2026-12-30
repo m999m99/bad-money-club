@@ -337,7 +337,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 const DATA_URL=new URLSearchParams(location.search).get('data')||'https://raw.githubusercontent.com/m999m99/'+((location.hostname==='m999m99.github.io'&&location.pathname.split('/')[1])||'bad-money-club')+'/monitor-data/data.json';
 const KIT_URL='https://thebadmoneyclub.gumroad.com/l/hrwsur';           // The Complete Blackout & Cyber Survival Kit (paid)
 const FREE_URL='https://thebadmoneyclub.gumroad.com/l/hleecq';          // The 72-Hour Blackout & Cyber Checklist (free)
-const PLUS_URL='https://thebadmoneyclub.gumroad.com/l/asglzu';          // Heads Up Plus founding member waitlist
+const IG_URL='https://www.instagram.com/bad_money_club/';                // launch announcements for Heads Up Plus
 // report: where to report scams/fraud; id: identity-theft help. Only official or long-standing national services.
 const COUNTRIES={AU:{name:'Australia',flag:'🇦🇺',agency:'ACSC',report:['Scamwatch','https://www.scamwatch.gov.au/report-a-scam'],id:['IDCARE','https://www.idcare.org/']},
  NZ:{name:'New Zealand',flag:'🇳🇿',report:['Netsafe','https://netsafe.org.nz/'],id:['IDCARE','https://www.idcare.org/']},
@@ -491,7 +491,7 @@ function cardReady(n){const L=nextTasks();const t=L[n]||L[0];if(!t)return'';cons
 function cardTip(o){const t=tipOfWeek(o);return`<article class="post tipc" data-key="c:tip${o}"><div class="cardin"><div class="lbl" style="color:#7E22CE">${ic('alert',14)}${o?'Scam to know':'Scam of the week'}</div><h3>${esc(t[0])}</h3><p>${esc(t[1])}</p>
  <button class="btn soft" data-act="sharetip" data-o="${o}">${ic('share',17)}Warn a friend</button></div></article>`}
 function plusCard(){return`<article class="post" data-key="c:plus" style="background:linear-gradient(150deg,#14532D,#1F7A4D);color:#fff"><div class="cardin"><div class="lbl" style="color:#BBF7D0">${ic('spark',14)}Coming soon · Heads Up Plus</div><h3>Instant alerts, even when the app is closed</h3>
- <p style="color:#DCFCE7">Plus unlimited services, and a Family plan to watch over up to 5 people. Join the free waitlist to be first in at the founding price.</p><a class="btn" style="background:#fff;color:#14532D" href="${PLUS_URL}" target="_blank" rel="noopener">Join the waitlist</a></div></article>`}
+ <p style="color:#DCFCE7">Plus unlimited services, and a Family plan to watch over up to 5 people. Launching soon. Follow us on Instagram to be first to hear.</p><a class="btn" style="background:#fff;color:#14532D" href="${IG_URL}" target="_blank" rel="noopener">Follow @bad_money_club</a></div></article>`}
 function cardQuiz(){return`<article class="post quizc" data-key="c:quiz"><div class="cardin"><div class="lbl" style="color:#0369A1">${ic('quiz',14)}Spot the scam</div><h3>Real or scam? 5 quick messages.</h3>
  <p>${S.quizBest!=null?`Your best: ${S.quizBest}/5. Can you beat it?`:'Takes about a minute. Most people miss at least one.'}</p><button class="btn" style="background:#0369A1" data-act="quiz">Play now</button></div></article>`}
 function postHTML(p,fresh){switch(p.kind){case'inc':return postInc(p.data,fresh);case'news':return postNews(p.data,fresh);case'off':return postOff(p.data,fresh);case'near':return postNear(p.data,fresh);
