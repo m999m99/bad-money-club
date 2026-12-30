@@ -703,7 +703,22 @@ export async function getIntel(input: IntelInput): Promise<IntelResponse> {
   // so the CLAIMS view isn't empty.
   const top = st.incidents.slice(0, 150);
   const extraClaims = st.incidents.slice(150).filter((i) => i.tier === 'CLAIMED').sort((a, b) => b.firstDetectedAt.localeCompare(a.firstDetectedAt)).slice(0, 30);
-  const published = [...top, ...extraClaims].map((i) => {
+  // Australian incidents get a priority bonus, so the top 150 is mostly Australian. Also
+  // publish up to 10 of the best for each other country (120 at most, 4 reports each)
+  // so readers elsewhere see their own incidents.
+  const perCountry = new Map<string, number>();
+  const regional = st.incidents
+    .slice(150)
+    .filter((i) => {
+      if (!i.country || i.country === 'Australia' || i.tier === 'CLAIMED') return false;
+      const n = perCountry.get(i.country) ?? 0;
+      if (n >= 10) return false;
+      perCountry.set(i.country, n + 1);
+      return true;
+    })
+    .slice(0, 120)
+    .map((i) => ({ ...i, reports: i.reports.slice(0, 4) }));
+  const published = [...top, ...regional, ...extraClaims].map((i) => {
     const out: Incident = { ...i, reports: i.reports.slice(0, 12) };
     if (i.priority >= 40 && i.tier !== 'UNVERIFIED') out.draft = draftFor(i);
     return out;
