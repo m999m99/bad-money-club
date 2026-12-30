@@ -1,7 +1,7 @@
 // Service worker for Heads Up. Network first, so updates show straight away;
 // the cache is only a fallback when the phone is offline (last app + last update).
-const CACHE = 'heads-up-v1';
-const SHELL = ['./', './index.html', './services.js', './cities.js', './manifest.webmanifest', './icon.svg', './icon-192.png',
+const CACHE = 'heads-up-v2';
+const SHELL = ['./', './index.html', './services.js', './cities.js', './content.js', './manifest.webmanifest', './icon.svg', './icon-192.png',
   '../monitor/vendor/maplibre-gl-5.24.1/maplibre-gl.js', '../monitor/vendor/maplibre-gl-5.24.1/maplibre-gl.css', '../monitor/world.json'];
 const DATA_HOST = 'raw.githubusercontent.com';
 
@@ -26,7 +26,7 @@ self.addEventListener('fetch', e => {
 // Tapping a notification opens (or focuses) the app on the Alerts tab.
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const target = new URL((e.notification.data && e.notification.data.url) || './#alerts', self.registration.scope).href;
+  const target = new URL((e.notification.data && e.notification.data.url) || './#you', self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
     const c = cs.find(x => x.url.startsWith(self.registration.scope));
     if (c) { c.navigate(target); return c.focus(); }
