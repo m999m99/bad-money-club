@@ -3,6 +3,8 @@
  * — good enough for plotting at world/regional zoom, not for targeting.
  */
 
+import { CITY_ROWS } from './cities';
+
 export interface Place {
   name: string;
   lat: number;
@@ -150,13 +152,51 @@ function escapeRe(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** Find the most specific place mentioned in free text (hotspots win over countries). */
+/**
+ * Cities (Natural Earth), matched case-sensitively as whole words: "London" yes, "London-based" no.
+ * Sports teams and events named after a city ("Manchester City", "Real Madrid", "Paris Masters") are not places.
+ */
+export const CITIES: Place[] = CITY_ROWS.map(([name, iso2, lat, lng, ...alts]) => ({ name, iso2, lat, lng, aliases: [name, ...alts], precision: 'city' as const }));
+const CITY_PATTERNS = CITIES.flatMap((c) =>
+  c.aliases.map((a) => ({ place: c, len: a.length, re: new RegExp(`(?<![\\p{L}\\p{N}-])(?<!(?:Real|Atletico|Atlético|Inter|AC|Sporting|Dynamo|Dinamo|Lokomotiv|Spartak|Red Star) )${escapeRe(a)}(?![\\p{L}\\p{N}]|-based|-headquartered| (?:City|United|FC|Saint-Germain|Rovers|Wanderers|Athletic|Thunder|Lakers|Knicks|Bulls|Rangers|Celtic|Giants|Jets|Raiders|Storm|Victory|Heat|Kings|Spurs|Marathon|Open|Masters|Grand Prix|Test|Olympics|Fashion Week)\\b)`, 'u') })),
+);
+
+/** The city named first in the text (longest name wins a tie, so "New Delhi" beats "Delhi"). */
+export function findCity(text: string): Place | null {
+  let best: { place: Place; at: number; len: number } | null = null;
+  for (const p of CITY_PATTERNS) {
+    const m = p.re.exec(text);
+    if (m && (!best || m.index < best.at || (m.index === best.at && p.len > best.len))) best = { place: p.place, at: m.index, len: p.len };
+  }
+  return best?.place ?? null;
+}
+
+function findCountry(text: string): Place | null {
+  for (const p of PLACE_PATTERNS) if (p.re.test(text)) return p.place;
+  return null;
+}
+
+/** Find the most specific place mentioned in free text: sea-lane hotspots, then cities, then countries. */
 export function geocodeText(text: string): Place | null {
   for (const h of HOTSPOTS) {
     for (const a of h.aliases) if (new RegExp(`(^|[^a-z])${escapeRe(a)}([^a-z]|$)`, 'i').test(text)) return h;
   }
-  for (const p of PLACE_PATTERNS) if (p.re.test(text)) return p.place;
-  return null;
+  return findCity(text) ?? findCountry(text);
+}
+
+/**
+ * Headline first; if the headline only names a country, use a city from the summary
+ * when that city is in the same country (so "UK hospital hit..." + "...in Manchester" lands on Manchester).
+ */
+export function geocodeStory(title: string, summary = ''): Place | null {
+  const t = geocodeText(title);
+  if (t && t.precision === 'city') return t;
+  if (t?.iso2) {
+    const c = findCity(summary);
+    if (c && c.iso2 === t.iso2) return c;
+    return t;
+  }
+  return t ?? geocodeText(summary);
 }
 
 /** ccTLD → country, used when an IP geolocation lookup isn't available. */
