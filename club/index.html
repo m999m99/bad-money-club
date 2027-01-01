@@ -656,11 +656,15 @@ function openServices(){openSheet(`<h3>Your services</h3><p class="small" style=
  <h4>Something else?</h4><div class="row2"><input type="text" id="cuS" placeholder="e.g. your gym or council" maxlength="60" style="flex:3"><button class="btn" id="cuA" style="flex:1">Add</button></div>
  <div class="chips" id="cuC" style="margin-top:10px"></div>`);
  const P=$('#svP');svcPicker(P,'');$('#svS').oninput=e=>svcPicker(P,e.target.value);
- const cc=()=>{$('#cuC').innerHTML=S.custom.map(c=>`<button class="chip on" data-rm="${esc(c)}">${esc(c)} ✕</button>`).join('');$$('#cuC [data-rm]').forEach(b=>b.onclick=()=>{S.custom=S.custom.filter(x=>x!==b.dataset.rm);save();cc();changed()})};cc();
+ const cc=()=>{$('#cuC').innerHTML=S.custom.map(c=>`<button class="chip on" data-rm="${esc(c)}">${esc(c)} ✕</button>`).join('');$$('#cuC [data-rm]').forEach(b=>b.onclick=()=>{S.custom=S.custom.filter(x=>x!==b.dataset.rm);save();cc();changed()})};cc();$('#cuC').addEventListener('refresh',cc);
  $('#cuA').onclick=()=>{const v=$('#cuS').value.trim();if(v.length<2)return;if(!S.custom.includes(v))S.custom.push(v.slice(0,60));$('#cuS').value='';save();cc();changed();toast('Added to your watchlist')}}
-function svcPicker(root,q){q=(q||'').trim().toLowerCase();const items=catalog(S.country).filter(s=>!q||s[1].toLowerCase().includes(q));const by={};for(const s of items)(by[s[2]]=by[s[2]]||[]).push(s);
- root.innerHTML=SVC.CATS.filter(c=>by[c]).map(c=>`<div class="catt">${esc(c)}</div><div class="chips">${by[c].map(s=>`<button class="chip${S.services.includes(s[0])?' on':''}" data-svc="${s[0]}">${esc(s[1])}</button>`).join('')}</div>`).join('')||'<p class="small">No match. Add it below as your own.</p>';
- root.querySelectorAll('[data-svc]').forEach(b=>b.onclick=()=>{toggleSvc(b.dataset.svc);b.classList.toggle('on')})}
+function svcPicker(root,q){const q0=String(q||'');q=q0.trim().toLowerCase();const items=catalog(S.country).filter(s=>!q||s[1].toLowerCase().includes(q));const by={};for(const s of items)(by[s[2]]=by[s[2]]||[]).push(s);
+ root.innerHTML=SVC.CATS.filter(c=>by[c]).map(c=>`<div class="catt">${esc(c)}</div><div class="chips">${by[c].map(s=>`<button class="chip${S.services.includes(s[0])?' on':''}" data-svc="${s[0]}">${esc(s[1])}</button>`).join('')}</div>`).join('');
+ const raw=q0.trim().slice(0,60),exact=items.some(s=>s[1].toLowerCase()===q);
+ if(raw.length>=2&&!exact){const had=S.custom.some(c=>c.toLowerCase()===q);
+  root.insertAdjacentHTML(items.length?'beforeend':'afterbegin',`<div class="catt">${items.length?'Not the one?':'Not on our list yet'}</div><div class="chips"><button class="chip${had?' on':''}" data-cust="1">${had?'✓ Watching':'+ Watch'} “${esc(raw)}”</button></div><p class="small" style="margin:6px 2px 0">We'll flag any news that mentions it.</p>`)}
+ root.querySelectorAll('[data-svc]').forEach(b=>b.onclick=()=>{toggleSvc(b.dataset.svc);b.classList.toggle('on')});
+ const cb=root.querySelector('[data-cust]');if(cb)cb.onclick=()=>{if(!S.custom.some(c=>c.toLowerCase()===q))S.custom.push(raw);save();buzz();cb.classList.add('on');cb.textContent=`✓ Watching “${raw}”`;toast('Added to your watchlist');const cc=$('#cuC');if(cc)cc.dispatchEvent(new Event('refresh'));if(!$('#ob').classList.contains('on'))changed()}}
 function toggleSvc(id){S.services=S.services.includes(id)?S.services.filter(x=>x!==id):[...S.services,id];save();buzz();if($('#ob').classList.contains('on'))return;changed()}
 let chT=0;function changed(){clearTimeout(chT);chT=setTimeout(()=>{if(view==='home')renderFeed();else render();badge()},250)}
 
