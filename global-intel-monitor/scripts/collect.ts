@@ -13,6 +13,7 @@ import { getCalendar, seedCalendar } from '../src/lib/calendar';
 import { computeCorrelation, scoreBaseline, seedScoreBaseline } from '../src/lib/correlation';
 import { getIntel, intelState, seedIntel, type Incident } from '../src/lib/intel';
 import type { CalendarResponse, EventsResponse } from '../src/lib/types';
+import { sendServiceAlerts } from './service-alerts';
 
 async function main() {
   const [out, prevPath, statePath] = process.argv.slice(2);
@@ -28,11 +29,13 @@ async function main() {
     }
   }
 
+  let plusLedger: string[] | undefined;
   if (statePath && existsSync(statePath)) {
     try {
       const st = JSON.parse(readFileSync(statePath, 'utf8'));
       seedIntel(st);
       seedScoreBaseline(st.scoreBaseline);
+      plusLedger = Array.isArray(st.plusAlerted) ? st.plusAlerted : undefined;
     } catch {
       console.warn('Unreadable intel state; incident memory starts fresh.');
     }
@@ -45,8 +48,16 @@ async function main() {
   const intel = await getIntel({ news: allFeedItems(), newsSources: news.sources });
   const snapshot = { generatedAt: new Date().toISOString(), markets, events, news, correlation, calendar, intel: { ...intel, pipeline: { ...intel.pipeline, fetchMs } } };
   writeFileSync(out, JSON.stringify(snapshot));
-  if (statePath) writeFileSync(statePath, JSON.stringify({ ...intelState(), scoreBaseline: scoreBaseline() }));
   await sendAlerts(intel.incidents.filter((i) => i.alert));
+  // Plus per-service pushes (off unless PLUS_TOPIC_PREFIX is set). The ledger lives in state.json.
+  let plusAlerted = plusLedger;
+  try {
+    const r = await sendServiceAlerts(intel.incidents, plusLedger);
+    plusAlerted = r.ledger;
+  } catch (e) {
+    console.warn(`plus alerts failed: ${e instanceof Error ? e.message : e}`);
+  }
+  if (statePath) writeFileSync(statePath, JSON.stringify({ ...intelState(), scoreBaseline: scoreBaseline(), ...(plusAlerted ? { plusAlerted } : {}) }));
 
   const line = (n: string, s: { status: string; count?: number; error?: string }) => `${n}: ${s.status}${s.count != null ? ` (${s.count})` : ''}${s.error ? ` — ${s.error}` : ''}`;
   for (const q of markets.quotes) console.log(line(`market ${q.key}`, { status: q.status, error: q.price == null ? 'no price' : undefined }));

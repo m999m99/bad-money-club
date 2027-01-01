@@ -327,6 +327,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 <div class="ov" id="ob"></div>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="config.js"></script>
 <script src="services.js"></script>
 <script src="cities.js"></script>
 <script src="content.js"></script>
@@ -492,8 +493,40 @@ function cardReady(n){const L=nextTasks();const t=L[n]||L[0];if(!t)return'';cons
  <p style="margin:12px 0 14px;font-size:15px">${esc(t[3])}</p><div class="row2"><button class="btn" data-act="taskdone" data-id="${t[0]}">${ic('check',18)}I've done this</button><button class="btn ghost" data-act="tab" data-v="ready">See all</button></div></div></article>`}
 function cardTip(o){const t=tipOfWeek(o);return`<article class="post tipc" data-key="c:tip${o}"><div class="cardin"><div class="lbl" style="color:#7E22CE">${ic('alert',14)}${o?'Scam to know':'Scam of the week'}</div><h3>${esc(t[0])}</h3><p>${esc(t[1])}</p>
  <button class="btn soft" data-act="sharetip" data-o="${o}">${ic('share',17)}Warn a friend</button></div></article>`}
-function plusCard(){return`<article class="post" data-key="c:plus" style="background:linear-gradient(150deg,#14532D,#1F7A4D);color:#fff"><div class="cardin"><div class="lbl" style="color:#BBF7D0">${ic('spark',14)}Coming soon · Bad Money Club Plus</div><h3>Instant alerts, even when the app is closed</h3>
+function plusSoon(){return`<article class="post" data-key="c:plus" style="background:linear-gradient(150deg,#14532D,#1F7A4D);color:#fff"><div class="cardin"><div class="lbl" style="color:#BBF7D0">${ic('spark',14)}Coming soon · Bad Money Club Plus</div><h3>Instant alerts, even when the app is closed</h3>
  <p style="color:#DCFCE7">Plus unlimited services, and a Family plan to watch over up to 5 people. Launching soon. Follow us on Instagram to be first to hear.</p><a class="btn" style="background:#fff;color:#14532D" href="${IG_URL}" target="_blank" rel="noopener">Follow @bad_money_club</a></div></article>`}
+/* ================= Plus (hidden until BMC_CONFIG.plusLive) ================= */
+const CFG=window.BMC_CONFIG||{};
+const PLUS_ON=!!(CFG.plusLive&&CFG.plusUrl&&CFG.gumroadProductId);
+const isPlus=()=>PLUS_ON&&!!(S.plus&&S.plus.key);
+function plusCard(){if(!PLUS_ON)return plusSoon();
+ if(isPlus())return`<article class="post" data-key="c:plus" style="background:linear-gradient(150deg,#14532D,#1F7A4D);color:#fff"><div class="cardin"><div class="lbl" style="color:#BBF7D0">${ic('spark',14)}Bad Money Club Plus · active</div><h3>Instant alerts for your services</h3>
+ <p style="color:#DCFCE7">Get a phone alert the moment one of your services is hacked or goes down, even when this app is closed.</p><button class="btn" style="background:#fff;color:#14532D" data-act="plusAlerts">Set up instant alerts</button></div></article>`;
+ return`<article class="post" data-key="c:plus" style="background:linear-gradient(150deg,#14532D,#1F7A4D);color:#fff"><div class="cardin"><div class="lbl" style="color:#BBF7D0">${ic('spark',14)}Bad Money Club Plus</div><h3>Instant alerts, even when the app is closed</h3>
+ <p style="color:#DCFCE7">Know the moment your bank, phone company or health fund is hit, so you can act before the scammers do.</p><div class="row2"><a class="btn" style="background:#fff;color:#14532D" href="${safeUrl(CFG.plusUrl)}" target="_blank" rel="noopener">Join Plus</a><button class="btn ghost" style="color:#fff;border-color:#fff" data-act="plusKey">I have a licence key</button></div></div></article>`}
+async function verifyPlus(key){const body=new URLSearchParams({product_id:CFG.gumroadProductId,license_key:key,increment_uses_count:'false'});
+ const r=await fetch('https://api.gumroad.com/v2/licenses/verify',{method:'POST',body});const j=await r.json().catch(()=>({}));
+ if(!j.success)return{ok:false,why:j.message||'That key was not recognised.'};const pu=j.purchase||{};
+ if(pu.refunded||pu.chargebacked||pu.subscription_cancelled_at||pu.subscription_ended_at||pu.subscription_failed_at)return{ok:false,why:'This membership is no longer active. Renew it on Gumroad, then try again.'};
+ return{ok:true}}
+function openPlusKey(){openSheet(`<h2 style="margin:6px 0 4px">Unlock Plus</h2><p class="small">Your licence key is in your Gumroad receipt email and in your Gumroad Library.</p>
+ <label class="fl" for="pkIn">Licence key</label><input id="pkIn" autocomplete="off" spellcheck="false" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" style="width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px solid #ccc">
+ <p class="small" id="pkMsg" style="min-height:1.4em" aria-live="polite"></p><button class="btn" id="pkGo" style="width:100%">Unlock</button>`);
+ $('#pkGo').onclick=async()=>{const k=$('#pkIn').value.trim();if(k.length<8){$('#pkMsg').textContent='Paste the whole key.';return}
+  $('#pkGo').disabled=true;$('#pkMsg').textContent='Checking…';
+  try{const r=await verifyPlus(k);if(r.ok){S.plus={key:k,checked:Date.now()};save();closeSheet();renderMe();changed();toast('Plus unlocked. Welcome!')}else $('#pkMsg').textContent=r.why}
+  catch{$('#pkMsg').textContent='Couldn\'t reach Gumroad. Check your connection and try again.'}
+  $('#pkGo')&&($('#pkGo').disabled=false)}}
+// Re-check the membership once a week; only a definite "no longer active" removes Plus (offline keeps it).
+async function recheckPlus(){if(!isPlus()||Date.now()-(S.plus.checked||0)<7*864e5)return;try{const r=await verifyPlus(S.plus.key);if(r.ok)S.plus.checked=Date.now();else S.plus=null;save()}catch{}}
+setTimeout(recheckPlus,4000);
+const plusTopic=id=>(CFG.topicPrefix+'-'+id).replace(/[^A-Za-z0-9_-]/g,'_').slice(0,64);
+function openPlusAlerts(){const mine=S.services.map(id=>SVC_BY_ID.get(id)).filter(Boolean);
+ openSheet(`<h2 style="margin:6px 0 4px">Instant alerts</h2><p class="small">Alerts arrive through the free <b>ntfy</b> app, so they reach you even when this app is closed.</p>
+ <ol style="padding-left:20px;margin:10px 0"><li>Install <b>ntfy</b> from the App Store or Google Play.</li><li>For each service below, tap <b>Copy</b>, then in ntfy tap <b>+</b> and paste it (server: ntfy.sh).</li></ol>
+ ${mine.length?mine.map(s=>`<div class="li" style="display:flex;gap:10px;align-items:center"><span style="flex:1"><b>${esc(s[1])}</b><small style="display:block;word-break:break-all">${esc(plusTopic(s[0]))}</small></span><button class="btn soft" data-copy="${esc(plusTopic(s[0]))}">Copy</button></div>`).join(''):'<p>Add your services first, then come back here.</p>'}
+ ${S.custom.length?'<p class="small">Services you typed in yourself can\'t have instant alerts yet; they still show in the app.</p>':''}`);
+ document.querySelectorAll('#sheetBody [data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);toast('Copied. Now paste it in ntfy')}catch{toast(b.dataset.copy)}})}
 function cardQuiz(){return`<article class="post quizc" data-key="c:quiz"><div class="cardin"><div class="lbl" style="color:#0369A1">${ic('quiz',14)}Spot the scam</div><h3>Real or scam? 5 quick messages.</h3>
  <p>${S.quizBest!=null?`Your best: ${S.quizBest}/5. Can you beat it?`:'Takes about a minute. Most people miss at least one.'}</p><button class="btn" style="background:#0369A1" data-act="quiz">Play now</button></div></article>`}
 function postHTML(p,fresh){switch(p.kind){case'inc':return postInc(p.data,fresh);case'news':return postNews(p.data,fresh);case'off':return postOff(p.data,fresh);case'near':return postNear(p.data,fresh);
@@ -645,7 +678,7 @@ function confetti(el){const r=el?el.getBoundingClientRect():{left:innerWidth/2,t
 function setFilter(f){filter=f;go('home');renderFeed();scrollTo({top:0})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
  if(a==='inc')openInc(b.dataset.id,!!b.dataset.src);else if(a==='ev')openEv(b.dataset.id);else if(a==='save')toggleSave(b.dataset.key);else if(a==='share')sharePost(b.dataset.key);
- else if(a==='story')openStory(b.dataset.s);else if(a==='quiz')openQuiz();else if(a==='tab')go(b.dataset.v);else if(a==='services')openServices();
+ else if(a==='story')openStory(b.dataset.s);else if(a==='quiz')openQuiz();else if(a==='tab')go(b.dataset.v);else if(a==='services')openServices();else if(a==='plusKey')openPlusKey();else if(a==='plusAlerts')openPlusAlerts();
  else if(a==='sharetip'){const t=tipOfWeek(+b.dataset.o||0);shareText(`${t[0]}: ${t[1]} (via The Bad Money Club app)`)}
  else if(a==='taskdone'){markDone(b.dataset.id,b);const card=b.closest('.post');if(card){card.style.transition='opacity .3s,transform .3s';card.style.opacity=0;card.style.transform='scale(.97)';setTimeout(()=>{const k=card.dataset.key==='c:ready1'?1:0;card.outerHTML=cardReady(k)},320)}}
  else if(a==='onmap'){go('map');setTimeout(()=>{const ev=(D.events.events||[]).find(x=>x.id===b.dataset.id);if(ev&&map)map.flyTo({center:[ev.lng,ev.lat],zoom:7})},400)}
