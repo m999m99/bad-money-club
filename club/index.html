@@ -30,7 +30,9 @@ a{color:var(--brand2)}
 /* top bar */
 .top{position:sticky;top:0;z-index:20;height:var(--top);padding:env(safe-area-inset-top) 14px 0;display:flex;align-items:center;gap:10px;background:rgba(241,239,234,.86);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);transition:box-shadow .2s}
 .top.scd{box-shadow:0 1px 0 var(--line)}
-.wm{display:flex;align-items:center;gap:9px;font-weight:800;font-size:21px;letter-spacing:-.03em}
+.wm{display:flex;align-items:center;gap:9px;font-weight:800;font-size:21px;letter-spacing:-.03em;white-space:nowrap}
+@media (max-width:400px){.wm{font-size:18px;gap:7px}.top .ibtn{width:36px;height:36px}}
+@media (max-width:360px){.wmt{display:none}}
 .wm img{width:30px;height:30px;border-radius:9px}
 .live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--brand2);background:var(--mint);padding:4px 9px 4px 8px;border-radius:999px;margin-left:2px}
 .live i{width:7px;height:7px;border-radius:50%;background:#22C55E;position:relative}
@@ -114,7 +116,7 @@ a{color:var(--brand2)}
 .newpill{position:fixed;left:50%;top:calc(var(--top) + 54px);z-index:25;transform:translate(-50%,-30px);opacity:0;pointer-events:none;background:var(--brand);color:#fff;font-weight:700;font-size:14px;padding:10px 16px;border-radius:999px;box-shadow:0 8px 24px rgba(20,83,45,.35);display:flex;gap:6px;align-items:center;transition:all .35s var(--ease)}
 .newpill.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
 #ptr{position:fixed;left:50%;top:calc(var(--top) + 6px);z-index:19;width:38px;height:38px;margin-left:-19px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center;color:var(--brand2);transform:translateY(-70px);opacity:0}
-#ptr.spin .ic{animation:rot .8s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
+#ptr.spin .ic,#rfr.spin .ic{animation:rot .8s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
 
 /* bottom nav */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;height:var(--nav);padding:6px 10px env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(4,1fr);background:rgba(255,255,255,.9);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);box-shadow:0 -1px 0 var(--line)}
@@ -289,9 +291,10 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 </svg>
 
 <header class="top" id="hdr">
- <div class="wm"><img src="logo.png" alt="">Bad Money Club</div>
+ <div class="wm"><img src="logo.png" alt=""><span class="wmt">Bad Money Club</span></div>
  <span class="live" id="live"><i></i><span id="liveT">Live</span></span>
  <div class="sp"></div>
+ <button class="ibtn press" id="rfr" aria-label="Refresh now"><svg class="ic" width="20" height="20"><use href="#i-refresh"/></svg></button>
  <button class="ibtn press" id="bell" aria-label="Alerts for your services"><svg class="ic" width="21" height="21"><use href="#i-bell"/></svg><span class="nb" id="nb" hidden></span></button>
 </header>
 <div id="ptr"><svg class="ic" width="20" height="20"><use href="#i-refresh"/></svg></div>
@@ -327,6 +330,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 <div class="ov" id="ob"></div>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="config.js"></script>
 <script src="services.js"></script>
 <script src="cities.js"></script>
 <script src="content.js"></script>
@@ -492,8 +496,40 @@ function cardReady(n){const L=nextTasks();const t=L[n]||L[0];if(!t)return'';cons
  <p style="margin:12px 0 14px;font-size:15px">${esc(t[3])}</p><div class="row2"><button class="btn" data-act="taskdone" data-id="${t[0]}">${ic('check',18)}I've done this</button><button class="btn ghost" data-act="tab" data-v="ready">See all</button></div></div></article>`}
 function cardTip(o){const t=tipOfWeek(o);return`<article class="post tipc" data-key="c:tip${o}"><div class="cardin"><div class="lbl" style="color:#7E22CE">${ic('alert',14)}${o?'Scam to know':'Scam of the week'}</div><h3>${esc(t[0])}</h3><p>${esc(t[1])}</p>
  <button class="btn soft" data-act="sharetip" data-o="${o}">${ic('share',17)}Warn a friend</button></div></article>`}
-function plusCard(){return`<article class="post" data-key="c:plus" style="background:linear-gradient(150deg,#14532D,#1F7A4D);color:#fff"><div class="cardin"><div class="lbl" style="color:#BBF7D0">${ic('spark',14)}Coming soon · Bad Money Club Plus</div><h3>Instant alerts, even when the app is closed</h3>
+function plusSoon(){return`<article class="post" data-key="c:plus" style="background:linear-gradient(150deg,#14532D,#1F7A4D);color:#fff"><div class="cardin"><div class="lbl" style="color:#BBF7D0">${ic('spark',14)}Coming soon · Bad Money Club Plus</div><h3>Instant alerts, even when the app is closed</h3>
  <p style="color:#DCFCE7">Plus unlimited services, and a Family plan to watch over up to 5 people. Launching soon. Follow us on Instagram to be first to hear.</p><a class="btn" style="background:#fff;color:#14532D" href="${IG_URL}" target="_blank" rel="noopener">Follow @bad_money_club</a></div></article>`}
+/* ================= Plus (hidden until BMC_CONFIG.plusLive) ================= */
+const CFG=window.BMC_CONFIG||{};
+const PLUS_ON=!!(CFG.plusLive&&CFG.plusUrl&&CFG.gumroadProductId);
+const isPlus=()=>PLUS_ON&&!!(S.plus&&S.plus.key);
+function plusCard(){if(!PLUS_ON)return plusSoon();
+ if(isPlus())return`<article class="post" data-key="c:plus" style="background:linear-gradient(150deg,#14532D,#1F7A4D);color:#fff"><div class="cardin"><div class="lbl" style="color:#BBF7D0">${ic('spark',14)}Bad Money Club Plus · active</div><h3>Instant alerts for your services</h3>
+ <p style="color:#DCFCE7">Get a phone alert the moment one of your services is hacked or goes down, even when this app is closed.</p><button class="btn" style="background:#fff;color:#14532D" data-act="plusAlerts">Set up instant alerts</button></div></article>`;
+ return`<article class="post" data-key="c:plus" style="background:linear-gradient(150deg,#14532D,#1F7A4D);color:#fff"><div class="cardin"><div class="lbl" style="color:#BBF7D0">${ic('spark',14)}Bad Money Club Plus</div><h3>Instant alerts, even when the app is closed</h3>
+ <p style="color:#DCFCE7">Know the moment your bank, phone company or health fund is hit, so you can act before the scammers do.</p><div class="row2"><a class="btn" style="background:#fff;color:#14532D" href="${safeUrl(CFG.plusUrl)}" target="_blank" rel="noopener">Join Plus</a><button class="btn ghost" style="color:#fff;border-color:#fff" data-act="plusKey">I have a licence key</button></div></div></article>`}
+async function verifyPlus(key){const body=new URLSearchParams({product_id:CFG.gumroadProductId,license_key:key,increment_uses_count:'false'});
+ const r=await fetch('https://api.gumroad.com/v2/licenses/verify',{method:'POST',body});const j=await r.json().catch(()=>({}));
+ if(!j.success)return{ok:false,why:j.message||'That key was not recognised.'};const pu=j.purchase||{};
+ if(pu.refunded||pu.chargebacked||pu.subscription_cancelled_at||pu.subscription_ended_at||pu.subscription_failed_at)return{ok:false,why:'This membership is no longer active. Renew it on Gumroad, then try again.'};
+ return{ok:true}}
+function openPlusKey(){openSheet(`<h2 style="margin:6px 0 4px">Unlock Plus</h2><p class="small">Your licence key is in your Gumroad receipt email and in your Gumroad Library.</p>
+ <label class="fl" for="pkIn">Licence key</label><input id="pkIn" autocomplete="off" spellcheck="false" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" style="width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px solid #ccc">
+ <p class="small" id="pkMsg" style="min-height:1.4em" aria-live="polite"></p><button class="btn" id="pkGo" style="width:100%">Unlock</button>`);
+ $('#pkGo').onclick=async()=>{const k=$('#pkIn').value.trim();if(k.length<8){$('#pkMsg').textContent='Paste the whole key.';return}
+  $('#pkGo').disabled=true;$('#pkMsg').textContent='Checking…';
+  try{const r=await verifyPlus(k);if(r.ok){S.plus={key:k,checked:Date.now()};save();closeSheet();renderMe();changed();toast('Plus unlocked. Welcome!')}else $('#pkMsg').textContent=r.why}
+  catch{$('#pkMsg').textContent='Couldn\'t reach Gumroad. Check your connection and try again.'}
+  $('#pkGo')&&($('#pkGo').disabled=false)}}
+// Re-check the membership once a week; only a definite "no longer active" removes Plus (offline keeps it).
+async function recheckPlus(){if(!isPlus()||Date.now()-(S.plus.checked||0)<7*864e5)return;try{const r=await verifyPlus(S.plus.key);if(r.ok)S.plus.checked=Date.now();else S.plus=null;save()}catch{}}
+setTimeout(recheckPlus,4000);
+const plusTopic=id=>(CFG.topicPrefix+'-'+id).replace(/[^A-Za-z0-9_-]/g,'_').slice(0,64);
+function openPlusAlerts(){const mine=S.services.map(id=>SVC_BY_ID.get(id)).filter(Boolean);
+ openSheet(`<h2 style="margin:6px 0 4px">Instant alerts</h2><p class="small">Alerts arrive through the free <b>ntfy</b> app, so they reach you even when this app is closed.</p>
+ <ol style="padding-left:20px;margin:10px 0"><li>Install <b>ntfy</b> from the App Store or Google Play.</li><li>For each service below, tap <b>Copy</b>, then in ntfy tap <b>+</b> and paste it (server: ntfy.sh).</li></ol>
+ ${mine.length?mine.map(s=>`<div class="li" style="display:flex;gap:10px;align-items:center"><span style="flex:1"><b>${esc(s[1])}</b><small style="display:block;word-break:break-all">${esc(plusTopic(s[0]))}</small></span><button class="btn soft" data-copy="${esc(plusTopic(s[0]))}">Copy</button></div>`).join(''):'<p>Add your services first, then come back here.</p>'}
+ ${S.custom.length?'<p class="small">Services you typed in yourself can\'t have instant alerts yet; they still show in the app.</p>':''}`);
+ document.querySelectorAll('#sheetBody [data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);toast('Copied. Now paste it in ntfy')}catch{toast(b.dataset.copy)}})}
 function cardQuiz(){return`<article class="post quizc" data-key="c:quiz"><div class="cardin"><div class="lbl" style="color:#0369A1">${ic('quiz',14)}Spot the scam</div><h3>Real or scam? 5 quick messages.</h3>
  <p>${S.quizBest!=null?`Your best: ${S.quizBest}/5. Can you beat it?`:'Takes about a minute. Most people miss at least one.'}</p><button class="btn" style="background:#0369A1" data-act="quiz">Play now</button></div></article>`}
 function postHTML(p,fresh){switch(p.kind){case'inc':return postInc(p.data,fresh);case'news':return postNews(p.data,fresh);case'off':return postOff(p.data,fresh);case'near':return postNear(p.data,fresh);
@@ -645,7 +681,7 @@ function confetti(el){const r=el?el.getBoundingClientRect():{left:innerWidth/2,t
 function setFilter(f){filter=f;go('home');renderFeed();scrollTo({top:0})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
  if(a==='inc')openInc(b.dataset.id,!!b.dataset.src);else if(a==='ev')openEv(b.dataset.id);else if(a==='save')toggleSave(b.dataset.key);else if(a==='share')sharePost(b.dataset.key);
- else if(a==='story')openStory(b.dataset.s);else if(a==='quiz')openQuiz();else if(a==='tab')go(b.dataset.v);else if(a==='services')openServices();
+ else if(a==='story')openStory(b.dataset.s);else if(a==='quiz')openQuiz();else if(a==='tab')go(b.dataset.v);else if(a==='services')openServices();else if(a==='plusKey')openPlusKey();else if(a==='plusAlerts')openPlusAlerts();
  else if(a==='sharetip'){const t=tipOfWeek(+b.dataset.o||0);shareText(`${t[0]}: ${t[1]} (via The Bad Money Club app)`)}
  else if(a==='taskdone'){markDone(b.dataset.id,b);const card=b.closest('.post');if(card){card.style.transition='opacity .3s,transform .3s';card.style.opacity=0;card.style.transform='scale(.97)';setTimeout(()=>{const k=card.dataset.key==='c:ready1'?1:0;card.outerHTML=cardReady(k)},320)}}
  else if(a==='onmap'){go('map');setTimeout(()=>{const ev=(D.events.events||[]).find(x=>x.id===b.dataset.id);if(ev&&map)map.flyTo({center:[ev.lng,ev.lat],zoom:7})},400)}
@@ -784,6 +820,7 @@ async function load(manual){
  catch(e){$('#liveT').textContent=D?'Offline':'Connecting';$('#live').classList.add('late');if(manual)toast('No connection. Try again soon.');if(!D)$('#feed').innerHTML=`<div class="end"><div class="ok">${ic('wifioff',26)}</div><b>Can't reach the latest updates</b>Check your connection, then pull down to refresh.</div>`}}
 function liveState(){const age=(Date.now()-T(D.generatedAt))/6e4;const late=age>45;$('#live').classList.toggle('late',late);$('#liveT').textContent=late?'Delayed':'Live'}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D)load()});
+$('#rfr').onclick=()=>{const b=$('#rfr');if(b.classList.contains('spin'))return;b.classList.add('spin');load(true).finally(()=>setTimeout(()=>b.classList.remove('spin'),400))};
 setInterval(()=>{if(!document.hidden)load()},90*1000);
 
 /* ================= start ================= */
