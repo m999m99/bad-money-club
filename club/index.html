@@ -652,15 +652,23 @@ function openEv(id){const e=(D.events.events||[]).find(x=>x.id===id);if(!e)retur
  <div class="box" style="margin-top:14px;font-size:15px">${esc(String(e.summary||'').replace(/\s+—\s+Geocoded.*$/,'').replace(/Machine-coded from news by GDELT[^.]*\.\s*/,'Picked up automatically from news coverage. '))}</div>
  ${e.url?`<a class="btn block" style="margin-top:14px" href="${esc(safeUrl(e.url))}" target="_blank" rel="noopener">${ic('ext',18)}Read the story</a>`:''}`)}
 function openServices(){openSheet(`<h3>Your services</h3><p class="small" style="font-size:15px;margin:0 0 12px">Tick the ones you use. We'll flag anything that affects them.</p>
- <input type="search" id="svS" placeholder="Search banks, apps, shops…" aria-label="Search services"><div id="svP"></div>
+ <input type="search" id="svS" placeholder="Search 680+ banks, apps, shops…" aria-label="Search services"><div id="svP"></div>
  <h4>Something else?</h4><div class="row2"><input type="text" id="cuS" placeholder="e.g. your gym or council" maxlength="60" style="flex:3"><button class="btn" id="cuA" style="flex:1">Add</button></div>
  <div class="chips" id="cuC" style="margin-top:10px"></div>`);
  const P=$('#svP');svcPicker(P,'');$('#svS').oninput=e=>svcPicker(P,e.target.value);
- const cc=()=>{$('#cuC').innerHTML=S.custom.map(c=>`<button class="chip on" data-rm="${esc(c)}">${esc(c)} ✕</button>`).join('');$$('#cuC [data-rm]').forEach(b=>b.onclick=()=>{S.custom=S.custom.filter(x=>x!==b.dataset.rm);save();cc();changed()})};cc();
+ const cc=()=>{$('#cuC').innerHTML=S.custom.map(c=>`<button class="chip on" data-rm="${esc(c)}">${esc(c)} ✕</button>`).join('');$$('#cuC [data-rm]').forEach(b=>b.onclick=()=>{S.custom=S.custom.filter(x=>x!==b.dataset.rm);save();cc();changed()})};cc();$('#cuC').addEventListener('refresh',cc);
  $('#cuA').onclick=()=>{const v=$('#cuS').value.trim();if(v.length<2)return;if(!S.custom.includes(v))S.custom.push(v.slice(0,60));$('#cuS').value='';save();cc();changed();toast('Added to your watchlist')}}
-function svcPicker(root,q){q=(q||'').trim().toLowerCase();const items=catalog(S.country).filter(s=>!q||s[1].toLowerCase().includes(q));const by={};for(const s of items)(by[s[2]]=by[s[2]]||[]).push(s);
- root.innerHTML=SVC.CATS.filter(c=>by[c]).map(c=>`<div class="catt">${esc(c)}</div><div class="chips">${by[c].map(s=>`<button class="chip${S.services.includes(s[0])?' on':''}" data-svc="${s[0]}">${esc(s[1])}</button>`).join('')}</div>`).join('')||'<p class="small">No match. Add it below as your own.</p>';
- root.querySelectorAll('[data-svc]').forEach(b=>b.onclick=()=>{toggleSvc(b.dataset.svc);b.classList.toggle('on')})}
+const SVC_KW=new Map();for(const cc of Object.keys(SVC))if(cc!=='CATS')for(const s of SVC[cc])SVC_KW.set(s[0],(' '+s[1].replace(/[\/&+.]/g,' ')+' '+s[3].replace(/\\[bsdw]|\(\?:|[=\\^$.*+?()[\]{}|']/g,' ')).toLowerCase().replace(/\s+/g,' '));
+const SVC_CC=new Map();for(const cc of Object.keys(SVC))if(cc!=='CATS'&&cc!=='ALL')for(const s of SVC[cc])SVC_CC.set(s[0],cc);
+function svcFind(q){const own=catalog(S.country),ids=new Set(own.map(s=>s[0]));const hit=s=>SVC_KW.get(s[0]).includes(' '+q);const out=own.filter(hit);
+ for(const cc of Object.keys(SVC))if(cc!=='CATS'&&cc!==S.country&&cc!=='ALL')for(const s of SVC[cc])if(!ids.has(s[0])&&hit(s)){ids.add(s[0]);out.push(s)}return out}
+function svcPicker(root,q){const q0=String(q||'');q=q0.trim().toLowerCase();const items=q.length>=2?svcFind(q):catalog(S.country).filter(s=>!q||s[1].toLowerCase().includes(q));const by={};for(const s of items)(by[s[2]]=by[s[2]]||[]).push(s);
+ root.innerHTML=SVC.CATS.filter(c=>by[c]).map(c=>`<div class="catt">${esc(c)}</div><div class="chips">${by[c].map(s=>`<button class="chip${S.services.includes(s[0])?' on':''}" data-svc="${s[0]}">${esc(s[1])}${SVC_CC.has(s[0])&&SVC_CC.get(s[0])!==S.country?` <span class="small">· ${SVC_CC.get(s[0])}</span>`:''}</button>`).join('')}</div>`).join('');
+ const raw=q0.trim().slice(0,60),exact=items.some(s=>s[1].toLowerCase()===q||s[1].toLowerCase().split(' / ').includes(q));
+ if(raw.length>=2&&!exact){const had=S.custom.some(c=>c.toLowerCase()===q);
+  root.insertAdjacentHTML(items.length?'beforeend':'afterbegin',`<div class="catt">${items.length?'Not the one?':'Not on our list yet'}</div><div class="chips"><button class="chip${had?' on':''}" data-cust="1">${had?'✓ Watching':'+ Watch'} “${esc(raw)}”</button></div><p class="small" style="margin:6px 2px 0">We'll flag any news that mentions it.</p>`)}
+ root.querySelectorAll('[data-svc]').forEach(b=>b.onclick=()=>{toggleSvc(b.dataset.svc);b.classList.toggle('on')});
+ const cb=root.querySelector('[data-cust]');if(cb)cb.onclick=()=>{if(!S.custom.some(c=>c.toLowerCase()===q))S.custom.push(raw);save();buzz();cb.classList.add('on');cb.textContent=`✓ Watching “${raw}”`;toast('Added to your watchlist');const cc=$('#cuC');if(cc)cc.dispatchEvent(new Event('refresh'));if(!$('#ob').classList.contains('on'))changed()}}
 function toggleSvc(id){S.services=S.services.includes(id)?S.services.filter(x=>x!==id):[...S.services,id];save();buzz();if($('#ob').classList.contains('on'))return;changed()}
 let chT=0;function changed(){clearTimeout(chT);chT=setTimeout(()=>{if(view==='home')renderFeed();else render();badge()},250)}
 
@@ -795,7 +803,7 @@ function onboard(step){const ob=$('#ob');ob.classList.add('on');document.body.st
  if(step===2){const cat=catalog(S.country);const top=cat.filter(s=>s[2]==='Banks & money').slice(0,3).concat(cat.filter(s=>s[2]==='Phone & internet').slice(0,2),cat.filter(s=>s[2]==='Apps & email').slice(0,1),cat.filter(s=>!['Banks & money','Phone & internet','Apps & email'].includes(s[2])).slice(0,3));
   ob.innerHTML=`<div class="obw">${prog(1)}<h1>Which of these do you use?</h1><p class="lead">Tap the ones you use. You can change this any time.</p>
   <div class="tiles" id="obTiles">${top.map(s=>`<button class="tile press${S.services.includes(s[0])?' on':''}" data-tile="${s[0]}">${avatar(s[1])}${esc(s[1])}</button>`).join('')}</div>
-  <div class="catt" style="margin-top:22px">Find more</div><input type="search" id="obS" placeholder="Search banks, apps, shops…" aria-label="Search services"><div id="obPick"></div>
+  <div class="catt" style="margin-top:22px">Find more</div><input type="search" id="obS" placeholder="Search 680+ banks, apps, shops…" aria-label="Search services"><div id="obPick"></div>
   <div class="obfoot"><button class="btn block" id="ob3">Next</button></div></div>`;
   $$('#obTiles [data-tile]').forEach(b=>b.onclick=()=>{toggleSvc(b.dataset.tile);b.classList.toggle('on');svcPicker($('#obPick'),$('#obS').value)});
   svcPicker($('#obPick'),'');$('#obS').oninput=e=>svcPicker($('#obPick'),e.target.value);
