@@ -1,6 +1,18 @@
 # The Bad Money Club: launch checklist
 
-Last updated 1 Jan 2027. Plain-English status of everything needed to launch the app and charge for Plus.
+Last updated 2 Jan 2027. Plain-English status of everything needed to launch the app and charge for Plus.
+
+## Decisions (2 Jan 2027)
+
+- **Name: keep "The Bad Money Club".** No app with this name was found in searches, and the brand already has an Instagram account, a Gumroad store and an interest list. Before spending on marketing, run a trademark search on IP Australia's register (not checked yet).
+- **Price: monthly A$5.99, or yearly A$49 (save 32%). No weekly plan.**
+  - Gumroad memberships bill monthly, quarterly, every 6 months or yearly. There is no weekly option.
+  - Gumroad's fixed fee per charge (about 50c, plus card processing of about 30c) would eat a weekly price.
+  - Weekly billing also looks like a "subscription trap", which Australia's new unfair trading laws target from 1 July 2027.
+  - Estimated take-home: about A$4.40 of each A$5.99 month, and about A$42 of each A$49 year. Fees are 10% + 50c plus card processing of 2.9% + 30c. Gumroad states some of these in USD, so check its fees page.
+- **Promise only what's built: instant alerts.** The "Coming soon" card no longer mentions unlimited services or a Family plan.
+- **Cancel anytime, online.** Gumroad lets members cancel from their receipt or library. Say so on the product page.
+- **Competitors exist (Downdetector, ITRC's free breach alerts, Have I Been Pwned, Aura and similar).** None combines hacks, outages and scams for the services you use, in plain English, with no account. That combination is the pitch.
 
 ## Already live (free app)
 
@@ -23,7 +35,7 @@ Tested on 1 Jan 2027 against that day's real data: 30 of 221 incidents would hav
 
 ## What you need to do to launch Plus (in order)
 
-1. **Create the Plus product on Gumroad.** Make it a Membership (monthly and/or yearly) and turn on "Generate a unique license key per sale". Copy its product ID and page link. Cost: Gumroad takes a fee per sale (check Gumroad's current fees page).
+1. **Create the Plus product on Gumroad.** Make it a Membership at A$5.99 monthly and A$49 yearly and turn on "Generate a unique license key per sale". Copy its product ID and page link. Cost: Gumroad takes a fee per sale (check Gumroad's current fees page).
 2. **Choose a secret alert prefix**, a long random word such as `bmcplus-7k2q9x`.
 3. **Fill in `club/config.js`** with the product link, product ID and prefix. Leave `plusLive: false` for now.
 4. **Add the GitHub secret** `PLUS_TOPIC_PREFIX` (repo Settings → Secrets → Actions) with the same prefix. Alerts start on the next data refresh.

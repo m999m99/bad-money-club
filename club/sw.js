@@ -1,6 +1,6 @@
 // Service worker for The Bad Money Club app. Network first, so updates show straight away;
 // the cache is only a fallback when the phone is offline (last app + last update).
-const CACHE = 'bmc-v8';
+const CACHE = 'bmc-v9';
 const SHELL = ['./', './index.html', './config.js', './services.js', './cities.js', './content.js', './manifest.webmanifest', './logo.png', './icon-192.png',
   '../monitor/vendor/maplibre-gl-5.24.1/maplibre-gl.js', '../monitor/vendor/maplibre-gl-5.24.1/maplibre-gl.css', '../monitor/world.json'];
 const DATA_HOST = 'raw.githubusercontent.com';

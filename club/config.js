@@ -10,4 +10,6 @@ window.BMC_CONFIG = {
   // Start of each service's alert topic on ntfy.sh, e.g. 'bmcplus-7k2q9x'. Use a long random word:
   // anyone who knows a topic name can subscribe to it.
   topicPrefix: '',
+  // Shown under "Join Plus". Decided 2 Jan 2027: monthly + yearly (Gumroad has no weekly billing).
+  priceLine: 'A$5.99 a month, or A$49 a year (save 32%). Cancel anytime.',
 };

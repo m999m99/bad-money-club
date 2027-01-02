@@ -390,6 +390,7 @@ const ic=(n,s=20,c='')=>`<svg class="ic ${c}" width="${s}" height="${s}" aria-hi
 const today=()=>new Date().toDateString();
 function ago(t){const m=(Date.now()-T(t))/6e4;if(!isFinite(m))return'';if(m<1)return'Just now';if(m<60)return Math.round(m)+' min';const h=m/60;if(h<24)return Math.round(h)+' h';const d=h/24;return d<2?'Yesterday':Math.round(d)+' days'}
 const tm=t=>`<time data-t="${esc(t)}">${ago(t)}</time>`;
+const agoS=t=>{const a=ago(t);return a==='Just now'||a==='Yesterday'?a.toLowerCase():a&&a+' ago'};
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
 function buzz(){try{navigator.vibrate&&navigator.vibrate(12)}catch{}}
 function km(a,b,c,d){const R=6371,r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
@@ -469,7 +470,7 @@ function postInc(i,fresh){const ty=typeOf(i.type),t=TIER[i.tier]||TIER.UNVERIFIE
  ${who.length?`<div class="youband">${ic('bell',17)}You use ${esc(who.slice(0,2).join(' and '))}</div>`:''}
  <p class="hl">${esc(plainHeadline(i.headline))}</p>
  <div class="cover" style="background:linear-gradient(135deg,${ty[1]},${ty[1]}CC 55%,${ty[1]}88)">${ic(ty[0],150,'big')}<span class="pill ${t[1]}" style="align-self:flex-start">${t[0]}</span><small>${esc(t[2])}</small></div>
- <div class="stats"><span>${nrep} source${nrep===1?'':'s'}</span><span>First seen ${tm(i.firstPublishedAt)} ago</span></div>
+ <div class="stats"><span>${nrep} source${nrep===1?'':'s'}</span><span>First seen <time data-t="${esc(i.firstPublishedAt)}" data-ago>${agoS(i.firstPublishedAt)}</time></span></div>
  <div class="acts"><button class="act" data-act="inc" data-id="${esc(i.id)}">${ic('checkc',19)}What to do</button><button class="act" data-act="inc" data-id="${esc(i.id)}" data-src="1">${ic('news',19)}Sources</button><button class="act" data-act="share" data-key="i:${esc(i.id)}">${ic('share',19)}Share</button></div></article>`}
 // News is shown as headline + source + link only: we don't republish the publisher's summary text.
 function srcName(s){return s==='BBC World'?'BBC News':s}
@@ -497,7 +498,7 @@ function cardReady(n){const L=nextTasks();const t=L[n]||L[0];if(!t)return'';cons
 function cardTip(o){const t=tipOfWeek(o);return`<article class="post tipc" data-key="c:tip${o}"><div class="cardin"><div class="lbl" style="color:#7E22CE">${ic('alert',14)}${o?'Scam to know':'Scam of the week'}</div><h3>${esc(t[0])}</h3><p>${esc(t[1])}</p>
  <button class="btn soft" data-act="sharetip" data-o="${o}">${ic('share',17)}Warn a friend</button></div></article>`}
 function plusSoon(){return`<article class="post" data-key="c:plus" style="background:linear-gradient(150deg,#14532D,#1F7A4D);color:#fff"><div class="cardin"><div class="lbl" style="color:#BBF7D0">${ic('spark',14)}Coming soon · Bad Money Club Plus</div><h3>Instant alerts, even when the app is closed</h3>
- <p style="color:#DCFCE7">Plus unlimited services, and a Family plan to watch over up to 5 people. Launching soon. Follow us on Instagram to be first to hear.</p><a class="btn" style="background:#fff;color:#14532D" href="${IG_URL}" target="_blank" rel="noopener">Follow @bad_money_club</a></div></article>`}
+ <p style="color:#DCFCE7">Know the moment your bank, phone company or health fund is hacked or goes down. Launching soon. Follow us on Instagram to be first to hear.</p><a class="btn" style="background:#fff;color:#14532D" href="${IG_URL}" target="_blank" rel="noopener">Follow @bad_money_club</a></div></article>`}
 /* ================= Plus (hidden until BMC_CONFIG.plusLive) ================= */
 const CFG=window.BMC_CONFIG||{};
 const PLUS_ON=!!(CFG.plusLive&&CFG.plusUrl&&CFG.gumroadProductId);
@@ -506,7 +507,7 @@ function plusCard(){if(!PLUS_ON)return plusSoon();
  if(isPlus())return`<article class="post" data-key="c:plus" style="background:linear-gradient(150deg,#14532D,#1F7A4D);color:#fff"><div class="cardin"><div class="lbl" style="color:#BBF7D0">${ic('spark',14)}Bad Money Club Plus · active</div><h3>Instant alerts for your services</h3>
  <p style="color:#DCFCE7">Get a phone alert the moment one of your services is hacked or goes down, even when this app is closed.</p><button class="btn" style="background:#fff;color:#14532D" data-act="plusAlerts">Set up instant alerts</button></div></article>`;
  return`<article class="post" data-key="c:plus" style="background:linear-gradient(150deg,#14532D,#1F7A4D);color:#fff"><div class="cardin"><div class="lbl" style="color:#BBF7D0">${ic('spark',14)}Bad Money Club Plus</div><h3>Instant alerts, even when the app is closed</h3>
- <p style="color:#DCFCE7">Know the moment your bank, phone company or health fund is hit, so you can act before the scammers do.</p><div class="row2"><a class="btn" style="background:#fff;color:#14532D" href="${safeUrl(CFG.plusUrl)}" target="_blank" rel="noopener">Join Plus</a><button class="btn ghost" style="color:#fff;border-color:#fff" data-act="plusKey">I have a licence key</button></div></div></article>`}
+ <p style="color:#DCFCE7">Know the moment your bank, phone company or health fund is hit, so you can act before the scammers do.</p>${CFG.priceLine?`<p style="color:#BBF7D0;font-weight:700;margin-top:-4px">${esc(CFG.priceLine)}</p>`:''}<div class="row2"><a class="btn" style="background:#fff;color:#14532D" href="${safeUrl(CFG.plusUrl)}" target="_blank" rel="noopener">Join Plus</a><button class="btn ghost" style="color:#fff;border-color:#fff" data-act="plusKey">I have a licence key</button></div></div></article>`}
 async function verifyPlus(key){const body=new URLSearchParams({product_id:CFG.gumroadProductId,license_key:key,increment_uses_count:'false'});
  const r=await fetch('https://api.gumroad.com/v2/licenses/verify',{method:'POST',body});const j=await r.json().catch(()=>({}));
  if(!j.success)return{ok:false,why:j.message||'That key was not recognised.'};const pu=j.purchase||{};
@@ -768,7 +769,7 @@ function go(v){view=v;$$('nav.tabs button').forEach(b=>b.classList.toggle('on',b
 $$('nav.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.v===view&&view==='home'){scrollTo({top:0,behavior:'smooth'});return}go(b.dataset.v)});
 addEventListener('scroll',()=>{$('#hdr').classList.toggle('scd',scrollY>4);if(scrollY<120&&pendingFresh.length&&view==='home')$('#newpill').click()},{passive:true});
 function render(){if(view==='home')renderFeed();else if(!D)return;else if(view==='map')renderMap();else if(view==='ready')renderReady();else renderMe();badge()}
-setInterval(()=>$$('time[data-t]').forEach(t=>t.textContent=ago(t.dataset.t)),30000);
+setInterval(()=>$$('time[data-t]').forEach(t=>t.textContent=('ago' in t.dataset?agoS:ago)(t.dataset.t)),30000);
 
 /* ================= pull to refresh ================= */
 (()=>{let y0=null,dy=0;const P=$('#ptr');
