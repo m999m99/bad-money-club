@@ -639,7 +639,7 @@ $('#scrim').onclick=()=>closeSheet();
 function openInc(id,src){const i=(D.intel.incidents||[]).find(x=>x.id===id);if(!i)return;const t=TIER[i.tier]||TIER.UNVERIFIED,ty=typeOf(i.type),who=matchesFor(i,myMatchers());
  const figs=(i.confirmedFigures||[]).slice(0,2),sv=isSaved('i:'+i.id);
  openSheet(`<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill ${t[1]}">${t[0]}</span>${who.length?'<span class="pill" style="background:#FFF1E6;color:#9A3412">On your watchlist</span>':''}</div>
- <h3>${esc(plainHeadline(i.headline))}</h3><div class="small" style="font-size:14px">${esc(ty[2])}${i.sector?' · '+esc(i.sector):''}${i.country?' · '+esc(i.country):''} · first seen ${ago(i.firstPublishedAt).toLowerCase()} ago</div>
+ <h3>${esc(plainHeadline(i.headline))}</h3><div class="small" style="font-size:14px">${esc(ty[2])}${i.sector?' · '+esc(i.sector):''}${i.country?' · '+esc(i.country):''} · first seen ${agoS(i.firstPublishedAt)}</div>
  ${figs.length?`<div class="box" style="margin-top:14px"><b>Confirmed numbers:</b> ${figs.map(esc).join(', ')}</div>`:''}
  <h4>What you can do</h4><div class="box"><ol class="steps">${steps(i).map(s=>`<li>${s}</li>`).join('')}</ol></div>
  <h4>How sure are we?</h4><div class="box" style="font-size:15px">${esc(t[2])}</div>
