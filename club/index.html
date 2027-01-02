@@ -116,6 +116,9 @@ a{color:var(--brand2)}
 .newpill{position:fixed;left:50%;top:calc(var(--top) + 54px);z-index:25;transform:translate(-50%,-30px);opacity:0;pointer-events:none;background:var(--brand);color:#fff;font-weight:700;font-size:14px;padding:10px 16px;border-radius:999px;box-shadow:0 8px 24px rgba(20,83,45,.35);display:flex;gap:6px;align-items:center;transition:all .35s var(--ease)}
 .newpill.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
 #ptr{position:fixed;left:50%;top:calc(var(--top) + 6px);z-index:19;width:38px;height:38px;margin-left:-19px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center;color:var(--brand2);transform:translateY(-70px);opacity:0}
+/* organisation search results */
+.orgl{display:flex;flex-direction:column;gap:6px}.orgb{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:1px;padding:10px 12px;border-radius:14px;background:#fff;border:1.5px solid var(--line,#e5e5e5);font:inherit;color:inherit;min-height:44px}
+.orgb b{font-size:15px}.orgb span{font-size:13px;color:var(--mute,#666)}.orgb.on{border-color:var(--brand2,#16a34a);background:var(--mint,#ecfdf5)}
 #ptr.spin .ic,#rfr.spin .ic{animation:rot .8s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
 
 /* bottom nav */
@@ -376,7 +379,7 @@ function guessCountry(){let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions()
  const m=[[/^Australia\//,'AU'],[/^Pacific\/(Auckland|Chatham)/,'NZ'],[/^Europe\/(London|Belfast)/,'GB'],[/^Europe\/Dublin/,'IE'],[/^Europe\/Berlin/,'DE'],[/^Europe\/Paris/,'FR'],[/^(Europe\/Madrid|Atlantic\/Canary)/,'ES'],[/^Europe\/Rome/,'IT'],[/^Europe\/Amsterdam/,'NL'],[/^Africa\/Johannesburg/,'ZA'],[/^Asia\/Dubai/,'AE'],[/^Asia\/(Kolkata|Calcutta)/,'IN'],[/^Asia\/Singapore/,'SG'],[/^Asia\/Manila/,'PH'],
   [/^America\/(Toronto|Vancouver|Edmonton|Winnipeg|Halifax|St_Johns|Regina|Montreal)/,'CA'],[/^(America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Indiana|Kentucky|Boise)|Pacific\/Honolulu)/,'US']];
  for(const [re,c] of m)if(re.test(tz))return c;return'OTHER'}
-let S=Object.assign({country:guessCountry(),city:null,services:[],custom:[],notify:false,notified:[],seen:[],onboarded:false,saved:[],done:[],quizBest:null,stSeen:{}},store.get('s',{}));
+let S=Object.assign({country:guessCountry(),city:null,services:[],custom:[],cAlias:{},notify:false,notified:[],seen:[],onboarded:false,saved:[],done:[],quizBest:null,stSeen:{}},store.get('s',{}));
 for(const k of ['saved','done','seen','notified','custom','services'])if(!Array.isArray(S[k]))S[k]=[];if(!S.stSeen||typeof S.stSeen!=='object')S.stSeen={};
 const save=()=>store.set('s',S);
 let D=null,view='home',filter='all',feedList=[],shown=0,known=null,map=null,mapReady=false,markers=[],mapCat='all';
@@ -390,6 +393,7 @@ const ic=(n,s=20,c='')=>`<svg class="ic ${c}" width="${s}" height="${s}" aria-hi
 const today=()=>new Date().toDateString();
 function ago(t){const m=(Date.now()-T(t))/6e4;if(!isFinite(m))return'';if(m<1)return'Just now';if(m<60)return Math.round(m)+' min';const h=m/60;if(h<24)return Math.round(h)+' h';const d=h/24;return d<2?'Yesterday':Math.round(d)+' days'}
 const tm=t=>`<time data-t="${esc(t)}">${ago(t)}</time>`;
+const agoS=t=>{const a=ago(t);return a==='Just now'||a==='Yesterday'?a.toLowerCase():a&&a+' ago'};
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
 function buzz(){try{navigator.vibrate&&navigator.vibrate(12)}catch{}}
 function km(a,b,c,d){const R=6371,r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
@@ -403,9 +407,14 @@ const SVC=window.BMC_SERVICES;
 function catalog(cc){return[...(SVC[cc]||[]),...SVC.ALL]}
 const SVC_BY_ID=(()=>{const m=new Map();for(const cc of Object.keys(SVC))if(cc!=='CATS')for(const s of SVC[cc])m.set(s[0],s);return m})();
 let _mm=null,_mmKey='';
-function myMatchers(){const key=S.services.join()+'|'+S.custom.join();if(_mm&&_mmKey===key)return _mm;const out=[];
+const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+// A custom name (plus any alternative names saved from the organisation search) -> matcher source.
+// Short all-capitals names (e.g. "RACQ") only match in capitals, so ordinary words don't trigger them.
+function customPattern(c){const names=[c,...((S.cAlias||{})[c]||[])].map(x=>String(x).trim()).filter(x=>x.length>=2);
+ return [...new Set(names)].map(n=>{const e=reEsc(n),w=(/^\w/.test(n)?'\\b':'')+e+(/\w$/.test(n)?'\\b':'');return /^[A-Z0-9&]{2,5}$/.test(n)?'='+w:w}).join('|')}
+function myMatchers(){const key=S.services.join()+'|'+S.custom.join()+'|'+JSON.stringify(S.cAlias||{});if(_mm&&_mmKey===key)return _mm;const out=[];
  for(const id of S.services){const s=SVC_BY_ID.get(id);if(s)out.push({id,name:s[1],test:matcher(s[3])})}
- for(const c of S.custom){const e=c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');out.push({id:'c:'+c,name:c,test:matcher('\\b'+e+'\\b')})}
+ for(const c of S.custom)out.push({id:'c:'+c,name:c,test:matcher(customPattern(c))})
  _mm=out;_mmKey=key;return out}
 const country=()=>COUNTRIES[S.country]||COUNTRIES.OTHER;
 const cshort=()=>SHORT[S.country]||country().name;
@@ -469,7 +478,7 @@ function postInc(i,fresh){const ty=typeOf(i.type),t=TIER[i.tier]||TIER.UNVERIFIE
  ${who.length?`<div class="youband">${ic('bell',17)}You use ${esc(who.slice(0,2).join(' and '))}</div>`:''}
  <p class="hl">${esc(plainHeadline(i.headline))}</p>
  <div class="cover" style="background:linear-gradient(135deg,${ty[1]},${ty[1]}CC 55%,${ty[1]}88)">${ic(ty[0],150,'big')}<span class="pill ${t[1]}" style="align-self:flex-start">${t[0]}</span><small>${esc(t[2])}</small></div>
- <div class="stats"><span>${nrep} source${nrep===1?'':'s'}</span><span>First seen ${tm(i.firstPublishedAt)} ago</span></div>
+ <div class="stats"><span>${nrep} source${nrep===1?'':'s'}</span><span>First seen <time data-t="${esc(i.firstPublishedAt)}" data-ago>${agoS(i.firstPublishedAt)}</time></span></div>
  <div class="acts"><button class="act" data-act="inc" data-id="${esc(i.id)}">${ic('checkc',19)}What to do</button><button class="act" data-act="inc" data-id="${esc(i.id)}" data-src="1">${ic('news',19)}Sources</button><button class="act" data-act="share" data-key="i:${esc(i.id)}">${ic('share',19)}Share</button></div></article>`}
 // News is shown as headline + source + link only: we don't republish the publisher's summary text.
 function srcName(s){return s==='BBC World'?'BBC News':s}
@@ -497,7 +506,7 @@ function cardReady(n){const L=nextTasks();const t=L[n]||L[0];if(!t)return'';cons
 function cardTip(o){const t=tipOfWeek(o);return`<article class="post tipc" data-key="c:tip${o}"><div class="cardin"><div class="lbl" style="color:#7E22CE">${ic('alert',14)}${o?'Scam to know':'Scam of the week'}</div><h3>${esc(t[0])}</h3><p>${esc(t[1])}</p>
  <button class="btn soft" data-act="sharetip" data-o="${o}">${ic('share',17)}Warn a friend</button></div></article>`}
 function plusSoon(){return`<article class="post" data-key="c:plus" style="background:linear-gradient(150deg,#14532D,#1F7A4D);color:#fff"><div class="cardin"><div class="lbl" style="color:#BBF7D0">${ic('spark',14)}Coming soon · Bad Money Club Plus</div><h3>Instant alerts, even when the app is closed</h3>
- <p style="color:#DCFCE7">Plus unlimited services, and a Family plan to watch over up to 5 people. Launching soon. Follow us on Instagram to be first to hear.</p><a class="btn" style="background:#fff;color:#14532D" href="${IG_URL}" target="_blank" rel="noopener">Follow @bad_money_club</a></div></article>`}
+ <p style="color:#DCFCE7">Know the moment your bank, phone company or health fund is hacked or goes down. Launching soon. Follow us on Instagram to be first to hear.</p><a class="btn" style="background:#fff;color:#14532D" href="${IG_URL}" target="_blank" rel="noopener">Follow @bad_money_club</a></div></article>`}
 /* ================= Plus (hidden until BMC_CONFIG.plusLive) ================= */
 const CFG=window.BMC_CONFIG||{};
 const PLUS_ON=!!(CFG.plusLive&&CFG.plusUrl&&CFG.gumroadProductId);
@@ -506,7 +515,7 @@ function plusCard(){if(!PLUS_ON)return plusSoon();
  if(isPlus())return`<article class="post" data-key="c:plus" style="background:linear-gradient(150deg,#14532D,#1F7A4D);color:#fff"><div class="cardin"><div class="lbl" style="color:#BBF7D0">${ic('spark',14)}Bad Money Club Plus · active</div><h3>Instant alerts for your services</h3>
  <p style="color:#DCFCE7">Get a phone alert the moment one of your services is hacked or goes down, even when this app is closed.</p><button class="btn" style="background:#fff;color:#14532D" data-act="plusAlerts">Set up instant alerts</button></div></article>`;
  return`<article class="post" data-key="c:plus" style="background:linear-gradient(150deg,#14532D,#1F7A4D);color:#fff"><div class="cardin"><div class="lbl" style="color:#BBF7D0">${ic('spark',14)}Bad Money Club Plus</div><h3>Instant alerts, even when the app is closed</h3>
- <p style="color:#DCFCE7">Know the moment your bank, phone company or health fund is hit, so you can act before the scammers do.</p><div class="row2"><a class="btn" style="background:#fff;color:#14532D" href="${safeUrl(CFG.plusUrl)}" target="_blank" rel="noopener">Join Plus</a><button class="btn ghost" style="color:#fff;border-color:#fff" data-act="plusKey">I have a licence key</button></div></div></article>`}
+ <p style="color:#DCFCE7">Know the moment your bank, phone company or health fund is hit, so you can act before the scammers do.</p>${CFG.priceLine?`<p style="color:#BBF7D0;font-weight:700;margin-top:-4px">${esc(CFG.priceLine)}</p>`:''}<div class="row2"><a class="btn" style="background:#fff;color:#14532D" href="${safeUrl(CFG.plusUrl)}" target="_blank" rel="noopener">Join Plus</a><button class="btn ghost" style="color:#fff;border-color:#fff" data-act="plusKey">I have a licence key</button></div></div></article>`}
 async function verifyPlus(key){const body=new URLSearchParams({product_id:CFG.gumroadProductId,license_key:key,increment_uses_count:'false'});
  const r=await fetch('https://api.gumroad.com/v2/licenses/verify',{method:'POST',body});const j=await r.json().catch(()=>({}));
  if(!j.success)return{ok:false,why:j.message||'That key was not recognised.'};const pu=j.purchase||{};
@@ -638,7 +647,7 @@ $('#scrim').onclick=()=>closeSheet();
 function openInc(id,src){const i=(D.intel.incidents||[]).find(x=>x.id===id);if(!i)return;const t=TIER[i.tier]||TIER.UNVERIFIED,ty=typeOf(i.type),who=matchesFor(i,myMatchers());
  const figs=(i.confirmedFigures||[]).slice(0,2),sv=isSaved('i:'+i.id);
  openSheet(`<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill ${t[1]}">${t[0]}</span>${who.length?'<span class="pill" style="background:#FFF1E6;color:#9A3412">On your watchlist</span>':''}</div>
- <h3>${esc(plainHeadline(i.headline))}</h3><div class="small" style="font-size:14px">${esc(ty[2])}${i.sector?' · '+esc(i.sector):''}${i.country?' · '+esc(i.country):''} · first seen ${ago(i.firstPublishedAt).toLowerCase()} ago</div>
+ <h3>${esc(plainHeadline(i.headline))}</h3><div class="small" style="font-size:14px">${esc(ty[2])}${i.sector?' · '+esc(i.sector):''}${i.country?' · '+esc(i.country):''} · first seen ${agoS(i.firstPublishedAt)}</div>
  ${figs.length?`<div class="box" style="margin-top:14px"><b>Confirmed numbers:</b> ${figs.map(esc).join(', ')}</div>`:''}
  <h4>What you can do</h4><div class="box"><ol class="steps">${steps(i).map(s=>`<li>${s}</li>`).join('')}</ol></div>
  <h4>How sure are we?</h4><div class="box" style="font-size:15px">${esc(t[2])}</div>
@@ -656,7 +665,7 @@ function openServices(){openSheet(`<h3>Your services</h3><p class="small" style=
  <h4>Something else?</h4><div class="row2"><input type="text" id="cuS" placeholder="e.g. your gym or council" maxlength="60" style="flex:3"><button class="btn" id="cuA" style="flex:1">Add</button></div>
  <div class="chips" id="cuC" style="margin-top:10px"></div>`);
  const P=$('#svP');svcPicker(P,'');$('#svS').oninput=e=>svcPicker(P,e.target.value);
- const cc=()=>{$('#cuC').innerHTML=S.custom.map(c=>`<button class="chip on" data-rm="${esc(c)}">${esc(c)} ✕</button>`).join('');$$('#cuC [data-rm]').forEach(b=>b.onclick=()=>{S.custom=S.custom.filter(x=>x!==b.dataset.rm);save();cc();changed()})};cc();$('#cuC').addEventListener('refresh',cc);
+ const cc=()=>{$('#cuC').innerHTML=S.custom.map(c=>`<button class="chip on" data-rm="${esc(c)}">${esc(c)} ✕</button>`).join('');$$('#cuC [data-rm]').forEach(b=>b.onclick=()=>{S.custom=S.custom.filter(x=>x!==b.dataset.rm);if(S.cAlias)delete S.cAlias[b.dataset.rm];save();cc();changed()})};cc();$('#cuC').addEventListener('refresh',cc);
  $('#cuA').onclick=()=>{const v=$('#cuS').value.trim();if(v.length<2)return;if(!S.custom.includes(v))S.custom.push(v.slice(0,60));$('#cuS').value='';save();cc();changed();toast('Added to your watchlist')}}
 const SVC_KW=new Map();for(const cc of Object.keys(SVC))if(cc!=='CATS')for(const s of SVC[cc])SVC_KW.set(s[0],(' '+s[1].replace(/[\/&+.]/g,' ')+' '+s[3].replace(/\\[bsdw]|\(\?:|[=\\^$.*+?()[\]{}|']/g,' ')).toLowerCase().replace(/\s+/g,' '));
 const SVC_CC=new Map();for(const cc of Object.keys(SVC))if(cc!=='CATS'&&cc!=='ALL')for(const s of SVC[cc])SVC_CC.set(s[0],cc);
@@ -666,11 +675,41 @@ function svcPicker(root,q){const q0=String(q||'');q=q0.trim().toLowerCase();cons
  root.innerHTML=SVC.CATS.filter(c=>by[c]).map(c=>`<div class="catt">${esc(c)}</div><div class="chips">${by[c].map(s=>`<button class="chip${S.services.includes(s[0])?' on':''}" data-svc="${s[0]}">${esc(s[1])}${SVC_CC.has(s[0])&&SVC_CC.get(s[0])!==S.country?` <span class="small">· ${SVC_CC.get(s[0])}</span>`:''}</button>`).join('')}</div>`).join('');
  const raw=q0.trim().slice(0,60),exact=items.some(s=>s[1].toLowerCase()===q||s[1].toLowerCase().split(' / ').includes(q));
  if(raw.length>=2&&!exact){const had=S.custom.some(c=>c.toLowerCase()===q);
-  root.insertAdjacentHTML(items.length?'beforeend':'afterbegin',`<div class="catt">${items.length?'Not the one?':'Not on our list yet'}</div><div class="chips"><button class="chip${had?' on':''}" data-cust="1">${had?'✓ Watching':'+ Watch'} “${esc(raw)}”</button></div><p class="small" style="margin:6px 2px 0">We'll flag any news that mentions it.</p>`)}
+  root.insertAdjacentHTML('beforeend',`<div class="cwatch"><div class="catt">${items.length?'Not the one?':'Watch exactly what you typed'}</div><div class="chips"><button class="chip${had?' on':''}" data-cust="1">${had?'✓ Watching':'+ Watch'} “${esc(raw)}”</button></div><p class="small" style="margin:6px 2px 0">We'll flag any news that mentions it.</p></div>`)}
  root.querySelectorAll('[data-svc]').forEach(b=>b.onclick=()=>{toggleSvc(b.dataset.svc);b.classList.toggle('on')});
+ if(raw.length>=3)orgSearch(root,raw,items);
  const cb=root.querySelector('[data-cust]');if(cb)cb.onclick=()=>{if(!S.custom.some(c=>c.toLowerCase()===q))S.custom.push(raw);save();buzz();cb.classList.add('on');cb.textContent=`✓ Watching “${raw}”`;toast('Added to your watchlist');const cc=$('#cuC');if(cc)cc.dispatchEvent(new Event('refresh'));if(!$('#ob').classList.contains('on'))changed()}}
 function toggleSvc(id){S.services=S.services.includes(id)?S.services.filter(x=>x!==id):[...S.services,id];save();buzz();if($('#ob').classList.contains('on'))return;changed()}
 let chT=0;function changed(){clearTimeout(chT);chT=setTimeout(()=>{if(view==='home')renderFeed();else render();badge()},250)}
+
+/* ================= organisation search (Wikidata, free public database) ================= */
+// Finds any organisation worldwide by name, with its other names (e.g. "CBA" for Commonwealth Bank),
+// so a typed-in business is matched against the news under all the names it goes by.
+const WD='https://www.wikidata.org/w/api.php?format=json&origin=*&';
+const NOT_ORG=/\b(film|movie|song|album|single|episode|television series|tv series|novel|book|video game|species|genus|family name|surname|given name|disambiguation|human settlement|village|town in|city in|suburb|river|mountain|painting|footballer|actor|actress|singer|rapper|politician|musician|athlete|character|scientific article|wikimedia|year|asteroid|ship|locality)\b/i;
+const orgCache=new Map();let orgT=0,orgSeq=0;
+async function wdJson(qs){const r=await fetch(WD+qs);if(!r.ok)throw new Error(r.status);return r.json()}
+function orgSearch(root,raw,items){clearTimeout(orgT);const seq=++orgSeq;orgT=setTimeout(async()=>{
+ const key=raw.toLowerCase();let list=orgCache.get(key);
+ if(!list){try{const j=await wdJson('action=wbsearchentities&type=item&limit=12&language=en&uselang=en&search='+encodeURIComponent(raw));
+   list=(j.search||[]).filter(x=>x.label&&!NOT_ORG.test(x.description||'')).map(x=>({id:x.id,label:x.label,desc:x.description||''}));orgCache.set(key,list)}
+  catch{list=null}}
+ if(seq!==orgSeq||!root.isConnected)return;
+ const have=new Set([...items.map(s=>s[1].toLowerCase()),...S.custom.map(c=>c.toLowerCase())]);
+ const show=(list||[]).filter(o=>!have.has(o.label.toLowerCase())).slice(0,6);
+ root.querySelector('.orgres')?.remove();if(!show.length&&list)return;
+ const box=document.createElement('div');box.className='orgres';
+ box.innerHTML=list?`<div class="catt">More organisations worldwide</div><div class="orgl">${show.map(o=>`<button class="orgb" data-org="${esc(o.id)}" data-lbl="${esc(o.label)}"><b>+ ${esc(o.label)}</b>${o.desc?`<span>${esc(o.desc)}</span>`:''}</button>`).join('')}</div><p class="small" style="margin:6px 2px 0">From Wikidata, a free public database. Only your search words are sent.</p>`
+  :`<p class="small" style="margin-top:8px">Couldn't search more organisations right now (no connection). You can still add it with + Watch.</p>`;
+ const cw=root.querySelector('.cwatch');cw?root.insertBefore(box,cw):root.appendChild(box);
+ box.querySelectorAll('[data-org]').forEach(b=>b.onclick=()=>addOrg(b.dataset.org,b.dataset.lbl,b))},350)}
+async function addOrg(id,label,btn){if(S.custom.some(c=>c.toLowerCase()===label.toLowerCase())){toast('Already on your watchlist');return}
+ btn.disabled=true;let alias=[];
+ try{const j=await wdJson('action=wbgetentities&props=aliases&languages=en&ids='+encodeURIComponent(id));const e=j.entities&&j.entities[id];
+  alias=((e&&e.aliases&&e.aliases.en)||[]).map(a=>a.value).filter(a=>a.length>=3).filter(a=>!/^(the |a )?(bank|company|group|limited|ltd|inc|corp)$/i.test(a)).slice(0,12)}catch{}
+ S.custom.push(label.slice(0,60));S.cAlias=S.cAlias||{};if(alias.length)S.cAlias[label.slice(0,60)]=alias;save();buzz();
+ btn.classList.add('on');btn.innerHTML=`<b>✓ Watching ${esc(label)}</b>${alias.length?`<span>Also matches: ${esc(alias.slice(0,4).join(', '))}${alias.length>4?'…':''}</span>`:''}`;
+ toast('Added to your watchlist');const cc=$('#cuC');if(cc)cc.dispatchEvent(new Event('refresh'));if(!$('#ob').classList.contains('on'))changed()}
 
 /* ================= save / share / tasks ================= */
 function isSaved(k){return S.saved.some(x=>x.k===k)}
@@ -768,7 +807,7 @@ function go(v){view=v;$$('nav.tabs button').forEach(b=>b.classList.toggle('on',b
 $$('nav.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.v===view&&view==='home'){scrollTo({top:0,behavior:'smooth'});return}go(b.dataset.v)});
 addEventListener('scroll',()=>{$('#hdr').classList.toggle('scd',scrollY>4);if(scrollY<120&&pendingFresh.length&&view==='home')$('#newpill').click()},{passive:true});
 function render(){if(view==='home')renderFeed();else if(!D)return;else if(view==='map')renderMap();else if(view==='ready')renderReady();else renderMe();badge()}
-setInterval(()=>$$('time[data-t]').forEach(t=>t.textContent=ago(t.dataset.t)),30000);
+setInterval(()=>$$('time[data-t]').forEach(t=>t.textContent=('ago' in t.dataset?agoS:ago)(t.dataset.t)),30000);
 
 /* ================= pull to refresh ================= */
 (()=>{let y0=null,dy=0;const P=$('#ptr');
